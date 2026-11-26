@@ -55,10 +55,16 @@ namespace CheckLocalizations.Clients
                         return localizations;
                     }
 
+                    if (gameInfos.Languages.IsNullOrEmpty())
+                    {
+                        Logger.Warn($"[Steam] Languages empty game=\"{game.Name}\" appId={AppId}");
+                        return localizations;
+                    }
+
                     string[] dataSplited = gameInfos.Languages.Split(new string[] { "<br>" }, StringSplitOptions.None);
                     string[] listLocalizations = dataSplited[0].Split(',');
 
-                    foreach(string localization in listLocalizations)
+                    foreach (string localization in listLocalizations)
                     {
                         string language = string.Empty;
                         SupportStatus ui = SupportStatus.Native;
@@ -70,7 +76,7 @@ namespace CheckLocalizations.Clients
                             audio = SupportStatus.Native;
                             sub = SupportStatus.Native;
                         }
-                            
+
                         language = localization.Replace("<strong>*</strong>", string.Empty).Trim();
                         switch (language)
                         {

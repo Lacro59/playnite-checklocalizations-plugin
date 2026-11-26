@@ -102,15 +102,39 @@ namespace CheckLocalizations.Clients
 
             try
             {
-                string response = Web.DownloadStringData(url).GetAwaiter().GetResult();
+                // Prefer MediaWiki parse API: /wiki/ and appid.php HTML endpoints are Cloudflare-blocked
+                // for Web.DownloadStringData (HTTP 403 challenge page, zero l10n rows).
+                string displayTitle;
+                string response = PCGamingWikiApi.DownloadWikiHtmlViaParseApi(url, out displayTitle);
+                if (response.IsNullOrEmpty())
+                {
+                    // Detail already logged by PCGamingWikiApi (empty / invalid / Cloudflare / no HTML).
+                    return Localizations;
+                }
+
+                string wikiPageUrl = PCGamingWikiApi.BuildWikiPageUrl(
+                    !displayTitle.IsNullOrEmpty() ? displayTitle : PCGamingWikiApi.TryGetWikiPageTitle(url));
+                if (!wikiPageUrl.IsNullOrEmpty())
+                {
+                    UrlPCGamingWiki = wikiPageUrl;
+                }
+
                 HtmlParser parser = new HtmlParser();
                 IHtmlDocument htmlLocalization = parser.Parse(response);
 
-                GamePCGamingWiki = htmlLocalization.QuerySelector("h1.article-title")?.InnerHtml;
+                GamePCGamingWiki = !displayTitle.IsNullOrEmpty()
+                    ? displayTitle
+                    : htmlLocalization.QuerySelector("h1.article-title")?.InnerHtml;
 
                 foreach (IElement row in htmlLocalization.QuerySelectorAll("tr.table-l10n-body-row"))
                 {
-                    string language = Regex.Replace(row.QuerySelector("th").InnerHtml, "<.+?>(.*)<.+?>", "$1");
+                    IElement th = row.QuerySelector("th");
+                    if (th == null)
+                    {
+                        continue;
+                    }
+
+                    string language = Regex.Replace(th.InnerHtml, "<.+?>(.*)<.+?>", "$1");
                     SupportStatus ui = SupportStatus.Unknown;
                     SupportStatus audio = SupportStatus.Unknown;
                     SupportStatus sub = SupportStatus.Unknown;
@@ -119,16 +143,18 @@ namespace CheckLocalizations.Clients
                     int i = 1;
                     foreach (IElement td in row.QuerySelectorAll("td"))
                     {
+                        IElement statusDiv = td.QuerySelector("div");
+                        string statusTitle = statusDiv?.GetAttribute("title");
                         switch (i)
                         {
                             case 1:
-                                ui = GetSupportStatus(td.QuerySelector("div").GetAttribute("title"));
+                                ui = GetSupportStatus(statusTitle);
                                 break;
                             case 2:
-                                audio = GetSupportStatus(td.QuerySelector("div").GetAttribute("title"));
+                                audio = GetSupportStatus(statusTitle);
                                 break;
                             case 3:
-                                sub = GetSupportStatus(td.QuerySelector("div").GetAttribute("title"));
+                                sub = GetSupportStatus(statusTitle);
                                 break;
                             case 4:
                                 notes = Regex.Replace(td.InnerHtml, "<.+?>(.*)<.+?>", "$1");
@@ -152,10 +178,12 @@ namespace CheckLocalizations.Clients
                         IsManual = false
                     });
                 }
+
+                Common.LogDebug($"[PCGamingWiki] parse ok title=\"{GamePCGamingWiki}\" count={Localizations.Count} url=\"{UrlPCGamingWiki}\"");
             }
             catch (Exception ex)
             {
-                Common.LogError(ex, false, true, PluginDatabase.PluginName);
+                Common.LogError(ex, false, $"[PCGamingWiki] parse failed url=\"{url}\"", true, PluginDatabase.PluginName);
             }
 
             return Localizations;
@@ -164,6 +192,11 @@ namespace CheckLocalizations.Clients
 
         private SupportStatus GetSupportStatus(string title)
         {
+            if (title.IsNullOrEmpty())
+            {
+                return SupportStatus.Unknown;
+            }
+
             return SupportStatusMap.TryGetValue(title.ToLower(), out SupportStatus status) ? status : SupportStatus.Unknown;
         }
     }
