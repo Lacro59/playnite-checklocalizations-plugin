@@ -6,76 +6,70 @@ using CommonPluginsShared.Extensions;
 using CommonPluginsShared.Interfaces;
 using Playnite.SDK;
 using Playnite.SDK.Models;
-using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 
 namespace CheckLocalizations.Controls
 {
     /// <summary>
-    /// Logique d'interaction pour PluginFlags.xaml
+    /// Theme control listing language flags for the selected game.
     /// </summary>
     public partial class PluginFlags : PluginUserControlExtend
     {
-        private LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
-        internal override IPluginDatabase pluginDatabase => PluginDatabase;
+        private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
+        protected override IPluginDatabase pluginDatabase => PluginDatabase;
 
         private PluginFlagsDataContext ControlDataContext = new PluginFlagsDataContext();
-        internal override IDataContext controlDataContext
+        protected override IDataContext controlDataContext
         {
             get => ControlDataContext;
-            set => ControlDataContext = (PluginFlagsDataContext)controlDataContext;
+            set => ControlDataContext = (PluginFlagsDataContext)value;
         }
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PluginFlags"/> class.
+        /// </summary>
         public PluginFlags()
         {
             InitializeComponent();
-            this.DataContext = ControlDataContext;
+            DataContext = ControlDataContext;
+            Loaded += OnLoaded;
+        }
 
-            Task.Run(() =>
+        /// <inheritdoc/>
+        protected override void AttachStaticEvents()
+        {
+            base.AttachStaticEvents();
+
+            AttachPluginEvents(PluginDatabase.PluginName, () =>
             {
-                // Wait extension database are loaded
-                System.Threading.SpinWait.SpinUntil(() => PluginDatabase.IsLoaded, -1);
-
-                this.Dispatcher.BeginInvoke((Action)delegate
-                {
-                    PluginDatabase.PluginSettings.PropertyChanged += PluginSettings_PropertyChanged;
-                    PluginDatabase.Database.ItemUpdated += Database_ItemUpdated;
-                    PluginDatabase.Database.ItemCollectionChanged += Database_ItemCollectionChanged;
-                    API.Instance.Database.Games.ItemUpdated += Games_ItemUpdated;
-
-                    // Apply settings
-                    PluginSettings_PropertyChanged(null, null);
-                });
+                PluginDatabase.PluginSettings.PropertyChanged += CreatePluginSettingsHandler();
+                PluginDatabase.DatabaseItemUpdated += CreateDatabaseItemUpdatedHandler<GameLocalizations>();
+                PluginDatabase.DatabaseItemCollectionChanged += CreateDatabaseCollectionChangedHandler<GameLocalizations>();
             });
         }
 
-
+        /// <inheritdoc/>
         public override void SetDefaultDataContext()
         {
-            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.Settings.EnableIntegrationFlags;
-
+            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.EnableIntegrationFlags;
             ControlDataContext.CountItems = 0;
             ControlDataContext.ItemsSource = new ObservableCollection<ItemList>();
         }
 
-
-        public override void SetData(Game newContext, PluginDataBaseGameBase pluginGameData)
+        /// <inheritdoc/>
+        public override void SetData(Game newContext, PluginGameEntry pluginGameData)
         {
             GameLocalizations gameLocalization = (GameLocalizations)pluginGameData;
 
-            List<GameLanguage> TaggedLanguage = PluginDatabase.PluginSettings.Settings.GameLanguages
+            System.Collections.Generic.List<GameLanguage> TaggedLanguage = PluginDatabase.PluginSettings.GameLanguages
                 .FindAll(x => x.IsTag && gameLocalization.Items.Any(y => x.Name.IsEqual(y.Language)));
 
-            ObservableCollection<ItemList> itemLists = new ObservableCollection<ItemList>();
-
-            itemLists = gameLocalization.Items
-                .Where(x => (!PluginDatabase.PluginSettings.Settings.OnlyDisplaySelectedFlags || TaggedLanguage.Any(y => x.Language.IsEqual(y.Name)))
-                        && (!PluginDatabase.PluginSettings.Settings.OnlyDisplayExistingFlags || x.IsKnowFlag))
+            ObservableCollection<ItemList> itemLists = gameLocalization.Items
+                .Where(x => (!PluginDatabase.PluginSettings.OnlyDisplaySelectedFlags || TaggedLanguage.Any(y => x.Language.IsEqual(y.Name)))
+                        && (!PluginDatabase.PluginSettings.OnlyDisplayExistingFlags || x.IsKnowFlag))
                 .Select(x => new ItemList { Name = x.DisplayName, Icon = x.FlagIcon }).ToObservable();
 
             ControlDataContext.CountItems = itemLists.Count;
@@ -83,22 +77,36 @@ namespace CheckLocalizations.Controls
         }
     }
 
-
+    /// <summary>
+    /// Data context for <see cref="PluginFlags"/>.
+    /// </summary>
     public class PluginFlagsDataContext : ObservableObject, IDataContext
     {
         private bool _isActivated;
+
+        /// <inheritdoc/>
         public bool IsActivated { get => _isActivated; set => SetValue(ref _isActivated, value); }
 
-        public int _countItems;
+        private int _countItems;
+
+        /// <summary>Gets or sets the number of flag items.</summary>
         public int CountItems { get => _countItems; set => SetValue(ref _countItems, value); }
 
-        public ObservableCollection<ItemList> _itemsSource;
+        private ObservableCollection<ItemList> _itemsSource;
+
+        /// <summary>Gets or sets the flag items.</summary>
         public ObservableCollection<ItemList> ItemsSource { get => _itemsSource; set => SetValue(ref _itemsSource, value); }
     }
 
+    /// <summary>
+    /// Flag list item for theme binding.
+    /// </summary>
     public class ItemList
     {
+        /// <summary>Gets or sets the display name.</summary>
         public string Name { get; set; }
+
+        /// <summary>Gets or sets the flag image.</summary>
         public BitmapImage Icon { get; set; }
     }
 }

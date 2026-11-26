@@ -5,8 +5,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:playnitecontrols="clr-namespace:CommonPluginsControls.PlayniteControls"
              xmlns:AttachedProperties="clr-namespace:CommonPluginsShared.Controls"
-             xmlns:pcmd="clr-namespace:CommonPluginsShared" 
-             xmlns:checklocalizations="clr-namespace:CheckLocalizations" 
+             xmlns:settings="clr-namespace:CommonPluginsControls.Settings"
+             xmlns:pcmd="clr-namespace:CommonPluginsShared.Commands"
+             xmlns:checklocalizations="clr-namespace:CheckLocalizations"
              mc:Ignorable="d" d:DesignWidth="600"
              d:DataContext="{d:DesignInstance Type=checklocalizations:CheckLocalizationsSettingsViewModel}"
              Background="{DynamicResource WindowBackgourndBrush}">
@@ -15,7 +16,7 @@
         <TabItem Header="{DynamicResource LOCCheckLocalizations}">
             <StackPanel Name="spSettings" Margin="0,10,0,0">
                 <CheckBox Margin="0,0,0,10" IsChecked="{Binding Settings.MenuInExtensions}" VerticalAlignment="Center"
-                          Command="{x:Static pcmd:Commands.RestartRequired}" 
+                          Command="{x:Static pcmd:CommandsPlugin.CmdRestartRequired}"
                           CommandParameter="{Binding RelativeSource={RelativeSource Self}}">
                     <Label Content="{DynamicResource LOCCommonMenuInExtensions}" />
                 </CheckBox>
@@ -96,7 +97,7 @@
                         </Button>
                     </StackPanel>
 
-                    <CheckBox Grid.Row="2" Name="cbTagAudio" IsChecked="{Binding Settings.EnableTagAudio}" 
+                    <CheckBox Grid.Row="2" Name="cbTagAudio" IsChecked="{Binding Settings.EnableTagAudio}"
                               Grid.Column="0" VerticalAlignment="Center" Grid.ColumnSpan="5">
                         <Label Content="{DynamicResource LOCCheckLocalizationAddTagAudioDescription}" />
                     </CheckBox>
@@ -108,13 +109,13 @@
                             <ListView.View>
                                 <GridView>
                                     <GridViewColumn Header="{DynamicResource LOCNameLabel}" Width="150" DisplayMemberBinding="{Binding Name}" />
-                                
+
                                     <GridViewColumn Header="{DynamicResource LOCNameLabel}" Width="150" DisplayMemberBinding="{Binding DisplayName}" />
 
                                     <GridViewColumn Header="{DynamicResource LOCTagLabel}" Width="50">
                                         <GridViewColumn.CellTemplate>
                                             <DataTemplate>
-                                                <CheckBox IsChecked="{Binding IsTag}" 
+                                                <CheckBox IsChecked="{Binding IsTag}"
                                                           VerticalAlignment="Center" HorizontalAlignment="Center">
                                                     <CheckBox.Style>
                                                         <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
@@ -167,11 +168,11 @@
                             <RowDefinition Height="auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource LOCCommonDatabase}" 
+                        <TextBlock Grid.Column="0" Grid.Row="1" Text="{DynamicResource LOCCommonDatabase}"
                                    VerticalAlignment="Center" />
-                        <Button Grid.Column="2" Content="{DynamicResource LOCUpdateAll}" Click="ButtonCheck_Click" 
+                        <Button Grid.Column="2" Content="{DynamicResource LOCUpdateAll}" Click="ButtonCheck_Click"
                                  Grid.Row="1" Width="150" VerticalAlignment="Center" />
-                        <Button Grid.Column="4" Content="{DynamicResource LOCClearAll}" Click="ButtonClear_Click" 
+                        <Button Grid.Column="4" Content="{DynamicResource LOCClearAll}" Click="ButtonClear_Click"
                                  Grid.Row="1" Width="150" VerticalAlignment="Center" />
                     </Grid>
                 </Grid>
@@ -244,9 +245,9 @@
 
                         <Expander.Content>
                             <Border IsEnabled="{Binding ElementName=PART_IntegrationButton, Path=IsChecked}"
-				                    Margin="5" Padding="10"
-				                    BorderBrush="{DynamicResource PopupBorderBrush}"
-				                    BorderThickness="{DynamicResource PopupBorderThickness}">
+                                    Margin="5" Padding="10"
+                                    BorderBrush="{DynamicResource PopupBorderBrush}"
+                                    BorderThickness="{DynamicResource PopupBorderThickness}">
                                 <Grid>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -299,9 +300,9 @@
 
                         <Expander.Content>
                             <Border IsEnabled="{Binding ElementName=PART_IntegrationListLanguages, Path=IsChecked}"
-				                    Margin="5" Padding="10"
-				                    BorderBrush="{DynamicResource PopupBorderBrush}"
-				                    BorderThickness="{DynamicResource PopupBorderThickness}">
+                                    Margin="5" Padding="10"
+                                    BorderBrush="{DynamicResource PopupBorderBrush}"
+                                    BorderThickness="{DynamicResource PopupBorderThickness}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -346,9 +347,9 @@
 
                         <Expander.Content>
                             <Border IsEnabled="{Binding ElementName=PART_IntegrationFlags, Path=IsChecked}"
-				                    Margin="5" Padding="10"
-				                    BorderBrush="{DynamicResource PopupBorderBrush}"
-				                    BorderThickness="{DynamicResource PopupBorderThickness}">
+                                    Margin="5" Padding="10"
+                                    BorderBrush="{DynamicResource PopupBorderBrush}"
+                                    BorderThickness="{DynamicResource PopupBorderThickness}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -373,6 +374,9 @@
                 </Grid>
             </StackPanel>
         </TabItem>
+
+        <TabItem Header="{DynamicResource LOCCommonDebugTab}">
+            <settings:PluginDebugSettingsSection PluginName="CheckLocalizations" Margin="10" />
+        </TabItem>
     </TabControl>
 </UserControl>
-    

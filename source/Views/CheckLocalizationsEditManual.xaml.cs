@@ -42,7 +42,7 @@ namespace CheckLocalizations.Views
         private void RefreshAvailable()
         {
             GameLanguageAvailable = new List<GameLanguage>();
-            foreach (GameLanguage gameLanguage in PluginDatabase.PluginSettings.Settings.GameLanguages)
+            foreach (GameLanguage gameLanguage in PluginDatabase.PluginSettings.GameLanguages)
             {
                 if (GameLanguageAvailable.FirstOrDefault(x => x.Name.IsEqual(gameLanguage.Name)) == null)
                 {

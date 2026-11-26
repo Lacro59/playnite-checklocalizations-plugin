@@ -5,38 +5,40 @@ using CheckLocalizations.Models;
 using CheckLocalizations.Services;
 using CommonPluginsShared;
 using CommonPluginsStores.PCGamingWiki;
-using CommonPluginsStores.Steam;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Text.RegularExpressions;
+using static CommonPluginsShared.PlayniteTools;
 
 namespace CheckLocalizations.Clients
 {
+    /// <summary>
+    /// Fetches localization support data from PCGamingWiki.
+    /// </summary>
     public class PCGamingWikiLocalizations
     {
         private static ILogger Logger => LogManager.GetLogger();
 
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
 
-
         private PCGamingWikiApi _pcGamingWikiApi;
+
         internal PCGamingWikiApi PCGamingWikiApi
         {
             get
             {
                 if (_pcGamingWikiApi == null)
                 {
-                    _pcGamingWikiApi = new PCGamingWikiApi(PluginDatabase.PluginName, PlayniteTools.ExternalPlugin.CheckDlc);
+                    _pcGamingWikiApi = new PCGamingWikiApi(PluginDatabase.PluginName, ExternalPlugin.CheckLocalizations);
                 }
                 return _pcGamingWikiApi;
             }
 
             set => _pcGamingWikiApi = value;
         }
-
 
         private string GamePCGamingWiki { get; set; } = string.Empty;
         private string UrlPCGamingWiki { get; set; } = string.Empty;
@@ -69,10 +71,17 @@ namespace CheckLocalizations.Clients
         }
 
 
+        /// <summary>
+        /// Downloads localization rows for <paramref name="game"/> from PCGamingWiki.
+        /// </summary>
+        /// <param name="game">Playnite game.</param>
+        /// <returns>Parsed localization list (may be empty).</returns>
         public List<Localization> GetLocalizations(Game game)
         {
             List<Localization> Localizations = new List<Localization>();
-            UrlPCGamingWiki = PCGamingWikiApi.FindGoodUrl(game);
+            uint steamAppId = 0;
+            bool steamAppIdLookupAttempted = false;
+            UrlPCGamingWiki = PCGamingWikiApi.FindGoodUrl(game, ref steamAppId, ref steamAppIdLookupAttempted);
 
             if (!UrlPCGamingWiki.IsNullOrEmpty())
             {

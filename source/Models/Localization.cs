@@ -118,7 +118,7 @@ namespace CheckLocalizations.Models
             get
             {
                 string pathResourcesFlags = Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
-                string alpha2 = PluginDatabase.PluginSettings.Settings.GameLanguages.FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
+                string alpha2 = PluginDatabase.PluginSettings.GameLanguages.FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
                 string finalPath = Path.Combine(pathResourcesFlags, $"{alpha2?.ToUpper()}@3x.png");
 
                 if (File.Exists(finalPath))
@@ -141,7 +141,7 @@ namespace CheckLocalizations.Models
         {
             get
             {
-                var gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.Settings.GameLanguages
+                var gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.GameLanguages
                     .FirstOrDefault(x => x.Name.Equals(Language, StringComparison.OrdinalIgnoreCase));
 
                 return gameLanguage?.DisplayName ?? Language;
@@ -179,8 +179,8 @@ namespace CheckLocalizations.Models
 
 
         [DontSerialize]
-        public bool UiStylePcGamingWiki => CheckLocalizations.PluginDatabase.PluginSettings.Settings.UiStylePcGamingWiki;
+        public bool UiStylePcGamingWiki => CheckLocalizations.PluginDatabase.PluginSettings.UiStylePcGamingWiki;
         [DontSerialize]
-        public bool UiStyleSteam => CheckLocalizations.PluginDatabase.PluginSettings.Settings.UiStyleSteam;
+        public bool UiStyleSteam => CheckLocalizations.PluginDatabase.PluginSettings.UiStyleSteam;
     }
 }

@@ -1,10 +1,10 @@
 ﻿using CheckLocalizations.Clients;
 using CheckLocalizations.Models;
 using CommonPluginsShared;
+using CommonPluginsShared.Extensions;
 using CommonPluginsShared.Models;
 using Playnite.SDK;
 using Playnite.SDK.Models;
-using Playnite.SDK.Data;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,26 +13,38 @@ using System.Threading.Tasks;
 
 namespace CheckLocalizations.Services
 {
+    /// <summary>
+    /// Orchestrates localization download from PCGamingWiki and Steam.
+    /// </summary>
     public class LocalizationsApi : IDisposable
     {
-        private static ILogger Logger => LogManager.GetLogger();
-
         private PCGamingWikiLocalizations PCGamingWikiLocalizations { get; set; }
         private SteamLocalizations SteamLocalizations { get; set; }
 
-
+        /// <summary>
+        /// Initializes a new instance of the <see cref="LocalizationsApi"/> class.
+        /// </summary>
         public LocalizationsApi()
         {
             PCGamingWikiLocalizations = new PCGamingWikiLocalizations();
             SteamLocalizations = new SteamLocalizations();
         }
 
-
+        /// <summary>
+        /// Gets localizations for a game by identifier.
+        /// </summary>
+        /// <param name="Id">Playnite game id.</param>
+        /// <returns>Merged localization entry.</returns>
         public GameLocalizations GetLocalizations(Guid Id)
         {
             return GetLocalizations(API.Instance.Database.Games.Get(Id));
         }
 
+        /// <summary>
+        /// Gets localizations for a game, preferring the richer of PCGamingWiki or Steam sources.
+        /// </summary>
+        /// <param name="game">Playnite game.</param>
+        /// <returns>Merged localization entry.</returns>
         public GameLocalizations GetLocalizations(Game game)
         {
             Thread.Sleep(1000);
@@ -52,23 +64,27 @@ namespace CheckLocalizations.Services
             if (LocalizationsGamingWiki.Count >= LocalizationsSteam.Count)
             {
                 Localizations = LocalizationsGamingWiki;
-                Common.LogDebug(true, $"Used PCGamingWikiLocalizations for {game.Name} - {Serialization.ToJson(Localizations)}");
+                Common.LogDebug($"[LocalizationsApi] source=PCGamingWiki game=\"{game.Name}\" count={Localizations.Count}");
 
                 gameLocalizations.SourcesLink = new SourceLink { Name = "PCGamingWiki", GameName = PCGamingWikiLocalizations.GetGameName(), Url = PCGamingWikiLocalizations.GetUrl() };
             }
             else
             {
                 // Merged PCGamingWikiLocalizations with SteamLocalizations
-                Localizations = LocalizationsSteam.Select(x => new Localization
+                Localizations = LocalizationsSteam.Select(x =>
                 {
-                    Language = x.Language,
-                    Audio = LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)) != null ? LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)).Audio : x.Audio,
-                    Notes = LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)) != null ? LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)).Notes : x.Notes,
-                    Sub = LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)) != null ? LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)).Sub : x.Sub,
-                    Ui = LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)) != null ? LocalizationsGamingWiki.Find(y => y.Language.IsListEqual(x.Language)).Ui : x.Ui,
-                    IsManual = x.IsManual
+                    Localization wiki = LocalizationsGamingWiki.Find(y => y.Language.IsEqual(x.Language));
+                    return new Localization
+                    {
+                        Language = x.Language,
+                        Audio = wiki != null ? wiki.Audio : x.Audio,
+                        Notes = wiki != null ? wiki.Notes : x.Notes,
+                        Sub = wiki != null ? wiki.Sub : x.Sub,
+                        Ui = wiki != null ? wiki.Ui : x.Ui,
+                        IsManual = x.IsManual
+                    };
                 }).ToList();
-                Common.LogDebug(true, $"Used Steam for {game.Name} - {Serialization.ToJson(Localizations)}");
+                Common.LogDebug($"[LocalizationsApi] source=Steam game=\"{game.Name}\" count={Localizations.Count}");
 
                 gameLocalizations.SourcesLink = new SourceLink { Name = "Steam", GameName = SteamLocalizations.GetGameName(), Url = SteamLocalizations.GetUrl() };
             }
@@ -78,7 +94,7 @@ namespace CheckLocalizations.Services
             return gameLocalizations;
         }
 
-
+        /// <inheritdoc/>
         public void Dispose()
         {
             PCGamingWikiLocalizations = null;

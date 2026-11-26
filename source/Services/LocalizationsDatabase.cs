@@ -1,56 +1,35 @@
 ﻿using CheckLocalizations.Models;
+using CommonPluginsShared;
+using CommonPluginsShared.Collections;
 using Playnite.SDK;
 using Playnite.SDK.Models;
-using Playnite.SDK.Data;
-using CommonPluginsShared.Collections;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using CommonPluginsShared;
-using System.Windows;
-using System.Windows.Threading;
 
 namespace CheckLocalizations.Services
 {
-    public class LocalizationsDatabase : PluginDatabaseObject<CheckLocalizationsSettingsViewModel, GameLocalizationsCollection, GameLocalizations, Models.Localization>
+    /// <summary>
+    /// Plugin database for per-game localization data (Steam / PCGamingWiki / manual).
+    /// </summary>
+    public class LocalizationsDatabase : PluginDatabaseObject<CheckLocalizationsSettings, GameLocalizations, Models.Localization>
     {
         private LocalizationsApi LocalizationsApi { get; set; }
         private bool IsGetWeb { get; set; } = false;
 
-
-        public LocalizationsDatabase(CheckLocalizationsSettingsViewModel pluginSettings, string pluginUserDataPath) : base(pluginSettings, "CheckLocalizations", pluginUserDataPath)
+        /// <summary>
+        /// Initializes a new instance of the <see cref="LocalizationsDatabase"/> class.
+        /// </summary>
+        /// <param name="pluginSettings">Plugin settings model.</param>
+        /// <param name="pluginUserDataPath">Playnite user data path for this plugin.</param>
+        public LocalizationsDatabase(CheckLocalizationsSettings pluginSettings, string pluginUserDataPath) : base(pluginSettings, "CheckLocalizations", pluginUserDataPath)
         {
             TagBefore = "[CL]";
         }
 
-
-        protected override bool LoadDatabase()
-        {
-            try
-            {
-                Stopwatch stopWatch = new Stopwatch();
-                stopWatch.Start();
-
-                Database = new GameLocalizationsCollection(Paths.PluginDatabasePath);
-                Database.SetGameInfo<Models.Localization>();
-
-                stopWatch.Stop();
-                TimeSpan ts = stopWatch.Elapsed;
-                Logger.Info($"LoadDatabase with {Database.Count} items - {string.Format("{0:00}:{1:00}.{2:00}", ts.Minutes, ts.Seconds, ts.Milliseconds / 10)}");
-            }
-            catch (Exception ex)
-            {
-                Common.LogError(ex, false, true, PluginName);
-                return false;
-            }
-
-            return true;
-        }
-
-
+        /// <inheritdoc/>
         public override GameLocalizations Get(Guid id, bool onlyCache = false, bool force = false)
         {
             GameLocalizations gameLocalizations = GetOnlyCache(id);
@@ -87,6 +66,7 @@ namespace CheckLocalizations.Services
             return gameLocalizations;
         }
 
+        /// <inheritdoc/>
         public override GameLocalizations GetWeb(Guid id)
         {
             IsGetWeb = true;
@@ -115,27 +95,27 @@ namespace CheckLocalizations.Services
             return data;
         }
 
-
-        public override void RefreshNoLoader(Guid id)
+        /// <inheritdoc/>
+        public override void RefreshNoLoader(Guid id, CancellationToken cancellationToken = default)
         {
             Game game = API.Instance.Database.Games.Get(id);
             Logger.Info($"RefreshNoLoader({game?.Name} - {game?.Id})");
 
             GameLocalizations loadedItem = Get(id, true);
-            if (!PluginSettings.Settings.UpdateWhenHasManual && (loadedItem?.HasManual() ?? false))
+            if (!PluginSettings.UpdateWhenHasManual && (loadedItem?.HasManual() ?? false))
             {
                 return;
             }
 
             GameLocalizations webItem = GetWeb(id);
 
-            if (webItem != null)
+            if (webItem != null && loadedItem != null)
             {
                 // Add manual items
                 foreach (Models.Localization item in loadedItem.Items.Where(x => x.IsManual))
                 {
                     webItem.Items.Add(item);
-                    if (!PluginSettings.Settings.AddedSimilarWhenManual)
+                    if (!PluginSettings.AddedSimilarWhenManual)
                     {
                         int idx = webItem.Items.FindIndex(x => x.Language == item.Language);
                         if (idx > -1)
@@ -154,12 +134,21 @@ namespace CheckLocalizations.Services
             ActionAfterRefresh(webItem);
         }
 
-
+        /// <summary>
+        /// Removes plugin data for a game while keeping manual languages when present.
+        /// </summary>
+        /// <param name="id">Game identifier.</param>
+        /// <returns><c>true</c> when processing completed.</returns>
         public bool RemoveWithManual(Guid id)
         {
             return RemoveWithManual(new List<Guid> { id });
         }
 
+        /// <summary>
+        /// Removes plugin data for games while keeping manual languages when present.
+        /// </summary>
+        /// <param name="ids">Game identifiers.</param>
+        /// <returns><c>true</c> when processing completed.</returns>
         public bool RemoveWithManual(List<Guid> ids)
         {
             foreach (Guid id in ids)
@@ -178,7 +167,6 @@ namespace CheckLocalizations.Services
                         gameLocalizations.Items = new List<Models.Localization>();
                     }
 
-
                     if (gameLocalizations.Items.Where(x => x.IsManual).Count() == 0)
                     {
                         _ = Remove(id);
@@ -190,7 +178,7 @@ namespace CheckLocalizations.Services
                         gameLocalizations.Items = ItemsManual;
                         gameLocalizations.HasChecked = false;
 
-                        Common.LogDebug(true, $"RemoveWithoutManual({id}) - gameLocalizations: {Serialization.ToJson(gameLocalizations)}");
+                        Common.LogDebug($"[LocalizationsDatabase] RemoveWithManual keepManual id={id} manualCount={ItemsManual.Count}");
 
                         Update(gameLocalizations);
                     }
@@ -204,105 +192,91 @@ namespace CheckLocalizations.Services
             return true;
         }
 
-
         #region Tag
-        public override void AddTag(Game game)
+
+        /// <inheritdoc/>
+        protected override bool AppendPluginTag(Game game)
         {
             GameLocalizations item = Get(game, true);
+            if (item == null)
+            {
+                return false;
+            }
+
             if (item.HasData)
             {
                 try
                 {
-                    if (PluginSettings.Settings.EnableTagSingle)
+                    bool modified = false;
+
+                    if (PluginSettings.EnableTagSingle)
                     {
-                        PluginSettings.Settings.GameLanguages
-                            .Where(x => x.IsTag && item.Items.Any(y => x.Name.Equals(y.Language, StringComparison.OrdinalIgnoreCase)))
-                            .ForEach(x =>
+                        foreach (GameLanguage gameLanguage in PluginSettings.GameLanguages
+                            .Where(x => x.IsTag && item.Items.Any(y => x.Name.Equals(y.Language, StringComparison.OrdinalIgnoreCase))))
+                        {
+                            Guid? tagId = FindGoodPluginTags(gameLanguage.DisplayName);
+                            if (tagId != null && (game.TagIds == null || !game.TagIds.Contains(tagId.Value)))
                             {
-                                Guid? TagId = FindGoodPluginTags(x.DisplayName);
-                                if (TagId != null)
-                                {
-                                    if (game.TagIds != null)
-                                    {
-                                        if (!game.TagIds.Contains((Guid)TagId))
-                                        {
-                                            game.TagIds.Add((Guid)TagId);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        game.TagIds = new List<Guid> { (Guid)TagId };
-                                    }
-                                }
-                            });
+                                AppendTagId(game, tagId.Value);
+                                modified = true;
+                            }
+                        }
                     }
 
-                    if (PluginSettings.Settings.EnableTagAudio)
+                    if (PluginSettings.EnableTagAudio)
                     {
-                        PluginSettings.Settings.GameLanguages
-                            .Where(x => x.IsTag && item.Items.Any(y => x.Name.Equals(y.Language, StringComparison.OrdinalIgnoreCase) && y.IsOkAudio))
-                            .ForEach(x =>
+                        foreach (GameLanguage gameLanguage in PluginSettings.GameLanguages
+                            .Where(x => x.IsTag && item.Items.Any(y => x.Name.Equals(y.Language, StringComparison.OrdinalIgnoreCase) && y.IsOkAudio)))
+                        {
+                            Guid? tagId = FindGoodPluginTags("🔈" + gameLanguage.DisplayName);
+                            if (tagId != null && (game.TagIds == null || !game.TagIds.Contains(tagId.Value)))
                             {
-                                Guid? TagId = FindGoodPluginTags("🔈" + x.DisplayName);
-                                if (TagId != null)
-                                {
-                                    if (game.TagIds != null)
-                                    {
-                                        if (!game.TagIds.Contains((Guid)TagId))
-                                        {
-                                            game.TagIds.Add((Guid)TagId);
-                                        }
-                                    }
-                                    else
-                                    {
-                                        game.TagIds = new List<Guid> { (Guid)TagId };
-                                    }
-                                }
-                            });
+                                AppendTagId(game, tagId.Value);
+                                modified = true;
+                            }
+                        }
                     }
+
+                    return modified;
                 }
                 catch (Exception ex)
                 {
                     Common.LogError(ex, false, $"Tag insert error with {game.Name}", true, PluginName, string.Format(ResourceProvider.GetString("LOCCommonNotificationTagError"), game.Name));
-                    return;
-                }
-            }
-            else if (TagMissing)
-            {
-                if (game.TagIds != null)
-                {
-                    game.TagIds.Add((Guid)AddNoDataTag());
-                }
-                else
-                {
-                    game.TagIds = new List<Guid> { (Guid)AddNoDataTag() };
+                    return false;
                 }
             }
 
-            API.Instance.MainView.UIDispatcher?.Invoke(() =>
+            if (TagMissing)
             {
-                API.Instance.Database.Games.Update(game);
-                game.OnPropertyChanged();
-            });
+                Guid? noDataTagId = AddNoDataTag();
+                if (noDataTagId != null)
+                {
+                    AppendTagId(game, noDataTagId.Value);
+                    return true;
+                }
+            }
+
+            return false;
         }
+
         #endregion
 
-
+        /// <inheritdoc/>
         public override void SetThemesResources(Game game)
         {
             GameLocalizations gameLocalizations = Get(game, true);
 
             if (gameLocalizations == null)
             {
-                PluginSettings.Settings.HasData = false;
-                PluginSettings.Settings.HasNativeSupport = false;
-                PluginSettings.Settings.ListNativeSupport = new List<Models.Localization>();
+                PluginSettings.HasData = false;
+                PluginSettings.HasNativeSupport = false;
+                PluginSettings.ListNativeSupport = new List<Models.Localization>();
             }
             else
             {
-                PluginSettings.Settings.HasData = gameLocalizations.HasData;
-                PluginSettings.Settings.HasNativeSupport = gameLocalizations.HasNativeSupport();
-                PluginSettings.Settings.ListNativeSupport = gameLocalizations.Items;
+                PluginSettings.HasData = gameLocalizations.HasData;
+                PluginSettings.HasNativeSupport = gameLocalizations.HasNativeSupport();
+                PluginSettings.ListNativeSupport = gameLocalizations.Items;
             }
         }
     }
