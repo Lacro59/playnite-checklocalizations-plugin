@@ -41,95 +41,30 @@ namespace CheckLocalizations.Models
         [DontSerialize]
         public string SubIcon => GetImage(Sub);
 
+        /// <summary>
+        /// Gets whether this language maps to an existing flag asset via <c>lang.json</c> Alpha2.
+        /// </summary>
         [DontSerialize]
-        public bool IsKnowFlag
-        {
-            get
-            {
-                switch (Language.ToLower())
-                {
-                    case "afrikaans":
-                    case "albanian":
-                    case "arabic":
-                    case "azerbaijani":
-                    case "basque":
-                    case "belarusian":
-                    case "brazilian portuguese":
-                    case "bulgarian":
-                    case "canadian french":
-                    case "catalan":
-                    case "chinese simplified":
-                    case "chinese traditional":
-                    case "croatian":
-                    case "czech":
-                    case "danish":
-                    case "dutch":
-                    case "english":
-                    case "estonian":
-                    case "finnish":
-                    case "filipino":
-                    case "french":
-                    case "galician":
-                    case "german":
-                    case "greek":
-                    case "hebrew":
-                    case "hindi":
-                    case "hungarian":
-                    case "icelandic":
-                    case "indonesian":
-                    case "italian":
-                    case "japanese":
-                    case "kannada":
-                    case "kazakh":
-                    case "korean":
-                    case "latin american spanish":
-                    case "latvian":
-                    case "lithuanian":
-                    case "macedonian":
-                    case "malay":
-                    case "polish":
-                    case "portuguese":
-                    case "portuguese - portugal":
-                    case "romanian":
-                    case "russian":
-                    case "serbian":
-                    case "simplified chinese":
-                    case "slovak":
-                    case "slovenian":
-                    case "spanish":
-                    case "spanish - latin america":
-                    case "swedish":
-                    case "thai":
-                    case "traditional chinese":
-                    case "turkish":
-                    case "ukrainian":
-                    case "vietnamese":
-                    case "welsh":
-                        return true;
-                    default:
-                        return false;
-                }
-            }
-        }
+        public bool IsKnowFlag => TryGetFlagFilePath(out _);
 
+        /// <summary>
+        /// Gets the absolute path of the flag image for <see cref="Language"/>, or the fallback <c>__.png</c>.
+        /// </summary>
         [DontSerialize]
         public string FlagIconPath
         {
             get
             {
-                string pathResourcesFlags = Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
-                string alpha2 = PluginDatabase.PluginSettings.GameLanguages.FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
-                string finalPath = Path.Combine(pathResourcesFlags, $"{alpha2?.ToUpper()}@3x.png");
+                string pathResourcesFlags = GetFlagsDirectory();
+                if (TryGetFlagFilePath(out string flagPath))
+                {
+                    return flagPath;
+                }
 
-                if (File.Exists(finalPath))
-                {
-                    return finalPath;
-                }
-                else
-                {
-                    Logger.Warn($"No flag find for {Language} - {alpha2}");
-                    return Path.Combine(pathResourcesFlags, $"__.png");
-                }
+                string alpha2 = PluginDatabase.PluginSettings.GameLanguages
+                    .FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
+                Logger.Warn($"[Flags] No flag find language=\"{Language}\" alpha2=\"{alpha2}\"");
+                return Path.Combine(pathResourcesFlags, "__.png");
             }
         }
 
@@ -141,7 +76,7 @@ namespace CheckLocalizations.Models
         {
             get
             {
-                var gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.GameLanguages
+                GameLanguage gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.GameLanguages
                     .FirstOrDefault(x => x.Name.Equals(Language, StringComparison.OrdinalIgnoreCase));
 
                 return gameLanguage?.DisplayName ?? Language;
@@ -155,6 +90,41 @@ namespace CheckLocalizations.Models
         public bool IsOkAudio => Audio == SupportStatus.Native || Audio == SupportStatus.Hackable;
         [DontSerialize]
         public bool IsOkSub => Sub == SupportStatus.Native || Sub == SupportStatus.Hackable;
+
+        private static string GetFlagsDirectory()
+        {
+            return Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
+        }
+
+        /// <summary>
+        /// Resolves a flag file from <see cref="Language"/> via <c>GameLanguages</c> Alpha2 when the PNG exists.
+        /// </summary>
+        /// <param name="flagPath">Absolute path when found.</param>
+        /// <returns><c>true</c> when a concrete flag file exists.</returns>
+        private bool TryGetFlagFilePath(out string flagPath)
+        {
+            flagPath = null;
+            if (Language.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            string alpha2 = PluginDatabase.PluginSettings.GameLanguages
+                .FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
+            if (alpha2.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            string candidate = Path.Combine(GetFlagsDirectory(), $"{alpha2.ToUpperInvariant()}@3x.png");
+            if (!File.Exists(candidate))
+            {
+                return false;
+            }
+
+            flagPath = candidate;
+            return true;
+        }
 
         private string GetImage(SupportStatus supportStatus)
         {

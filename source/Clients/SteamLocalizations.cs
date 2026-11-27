@@ -77,7 +77,8 @@ namespace CheckLocalizations.Clients
                             sub = SupportStatus.Native;
                         }
 
-                        language = localization.Replace("<strong>*</strong>", string.Empty).Trim();
+                        string languageRaw = localization.Replace("<strong>*</strong>", string.Empty).Trim();
+                        language = languageRaw;
                         switch (language)
                         {
                             case "Portuguese - Brazil":
@@ -86,8 +87,27 @@ namespace CheckLocalizations.Clients
                             case "Spanish - Spain":
                                 language = "Spanish";
                                 break;
+                            case "Spanish - Latam":
+                            case "Latin American Spanish":
+                                language = "Spanish - Latin America";
+                                break;
+                            case "Chinese Simplified":
+                                language = "Simplified Chinese";
+                                break;
+                            case "Chinese Traditional":
+                                language = "Traditional Chinese";
+                                break;
+                            case "French - Canada":
+                            case "French (Canada)":
+                                language = "Canadian French";
+                                break;
                             default:
                                 break;
+                        }
+
+                        if (!language.Equals(languageRaw, StringComparison.Ordinal))
+                        {
+                            Common.LogDebug($"[Steam] language remapped from=\"{languageRaw}\" to=\"{language}\"");
                         }
 
                         localizations.Add(new Localization
