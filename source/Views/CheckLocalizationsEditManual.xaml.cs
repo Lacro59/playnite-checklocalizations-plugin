@@ -1,7 +1,7 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CheckLocalizations.Services;
+using CommonPluginsShared;
 using CommonPluginsShared.Extensions;
-using Playnite.SDK;
 using Playnite.SDK.Models;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,26 +12,26 @@ using Localization = CheckLocalizations.Models.Localization;
 namespace CheckLocalizations.Views
 {
     /// <summary>
-    /// Logique d'interaction pour CheckLocalizationsEditManual.xaml
+    /// Manual localization edit dialog: edits a clone and publishes only on save.
     /// </summary>
     public partial class CheckLocalizationsEditManual : UserControl
     {
-        private static ILogger Logger => LogManager.GetLogger();
-
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
 
         private List<GameLanguage> GameLanguageAvailable { get; set; } = new List<GameLanguage>();
         private GameLocalizations GameLocalizations { get; set; }
 
-        private Game GameContext { get; set; }
 
-
+        /// <summary>
+        /// Initializes the dialog for <paramref name="game"/> using a cache-only clone (no web call).
+        /// </summary>
+        /// <param name="game">Playnite game to edit.</param>
         public CheckLocalizationsEditManual(Game game)
         {
             InitializeComponent();
 
-            GameLocalizations = PluginDatabase.Get(game);
-            GameContext = PluginDatabase.GameContext;
+            GameLocalizations = PluginDatabase.GetClone(game) ?? PluginDatabase.GetDefault(game);
+            Common.LogDebug($"[EditManual] open cacheOnly game=\"{game?.Name}\" id={game?.Id} manualCount={GameLocalizations.Items.Count(x => x.IsManual)}");
 
             ListViewLanguages.ItemsSource = GameLocalizations.Items.Where(x => x.IsManual).ToList();
 
@@ -101,6 +101,7 @@ namespace CheckLocalizations.Views
 
         private void BtSave_Click(object sender, RoutedEventArgs e)
         {
+            Common.LogDebug($"[EditManual] save id={GameLocalizations.Id} manualCount={GameLocalizations.Items.Count(x => x.IsManual)}");
             PluginDatabase.AddOrUpdate(GameLocalizations);
             ((Window)Parent).Close();
         }

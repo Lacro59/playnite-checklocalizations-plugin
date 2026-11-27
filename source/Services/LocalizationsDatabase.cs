@@ -1,4 +1,4 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CommonPluginsShared;
 using CommonPluginsShared.Collections;
 using Playnite.SDK;
@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace CheckLocalizations.Services
 {
@@ -16,8 +15,8 @@ namespace CheckLocalizations.Services
     /// </summary>
     public class LocalizationsDatabase : PluginDatabaseObject<CheckLocalizationsSettings, GameLocalizations, Models.Localization>
     {
-        private LocalizationsApi LocalizationsApi { get; set; }
-        private bool IsGetWeb { get; set; } = false;
+        private readonly object _localizationsApiLock = new object();
+        private LocalizationsApi _localizationsApi;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="LocalizationsDatabase"/> class.
@@ -53,11 +52,12 @@ namespace CheckLocalizations.Services
             }
             else if (gameLocalizations == null)
             {
+                // onlyCache miss: return an in-memory default (IsSaved=false) without persisting.
+                // Reached only when onlyCache is true (otherwise the GetWeb branch runs first).
                 Game game = API.Instance.Database.Games.Get(id);
                 if (game != null)
                 {
                     gameLocalizations = GetDefault(game);
-                    Add(gameLocalizations);
                 }
             }
 
@@ -69,30 +69,25 @@ namespace CheckLocalizations.Services
         /// <inheritdoc/>
         public override GameLocalizations GetWeb(Guid id)
         {
-            IsGetWeb = true;
+            return GetOrCreateLocalizationsApi().GetLocalizations(id);
+        }
 
-            if (LocalizationsApi == null)
+        private LocalizationsApi GetOrCreateLocalizationsApi()
+        {
+            if (_localizationsApi != null)
             {
-                LocalizationsApi = new LocalizationsApi();
+                return _localizationsApi;
             }
 
-            GameLocalizations data = LocalizationsApi.GetLocalizations(id);
-
-            _ = Task.Run(() =>
+            lock (_localizationsApiLock)
             {
-                Thread.Sleep(2000);
-
-                if (!IsGetWeb)
+                if (_localizationsApi == null)
                 {
-                    LocalizationsApi.Dispose();
-                    LocalizationsApi = null;
-                    GC.Collect();
+                    _localizationsApi = new LocalizationsApi();
                 }
-            });
 
-            IsGetWeb = false;
-
-            return data;
+                return _localizationsApi;
+            }
         }
 
         /// <inheritdoc/>

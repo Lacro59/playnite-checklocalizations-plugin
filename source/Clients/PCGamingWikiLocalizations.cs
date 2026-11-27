@@ -1,4 +1,4 @@
-﻿using AngleSharp.Dom;
+using AngleSharp.Dom;
 using AngleSharp.Dom.Html;
 using AngleSharp.Parser.Html;
 using CheckLocalizations.Models;
@@ -40,9 +40,6 @@ namespace CheckLocalizations.Clients
             set => _pcGamingWikiApi = value;
         }
 
-        private string GamePCGamingWiki { get; set; } = string.Empty;
-        private string UrlPCGamingWiki { get; set; } = string.Empty;
-
 
         private static Dictionary<string, SupportStatus> SupportStatusMap => new Dictionary<string, SupportStatus>
         {
@@ -53,21 +50,12 @@ namespace CheckLocalizations.Clients
         };
 
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PCGamingWikiLocalizations"/> class.
+        /// </summary>
         public PCGamingWikiLocalizations()
         {
 
-        }
-
-
-
-        public string GetUrl()
-        {
-            return UrlPCGamingWiki;
-        }
-
-        public string GetGameName()
-        {
-            return GamePCGamingWiki;
         }
 
 
@@ -75,30 +63,33 @@ namespace CheckLocalizations.Clients
         /// Downloads localization rows for <paramref name="game"/> from PCGamingWiki.
         /// </summary>
         /// <param name="game">Playnite game.</param>
-        /// <returns>Parsed localization list (may be empty).</returns>
-        public List<Localization> GetLocalizations(Game game)
+        /// <returns>Self-contained result (rows, URL, game name).</returns>
+        public ClientLocalizationsResult GetLocalizations(Game game)
         {
-            List<Localization> Localizations = new List<Localization>();
+            ClientLocalizationsResult result = new ClientLocalizationsResult();
             uint steamAppId = 0;
             bool steamAppIdLookupAttempted = false;
-            UrlPCGamingWiki = PCGamingWikiApi.FindGoodUrl(game, ref steamAppId, ref steamAppIdLookupAttempted);
+            string url = PCGamingWikiApi.FindGoodUrl(game, ref steamAppId, ref steamAppIdLookupAttempted);
 
-            if (!UrlPCGamingWiki.IsNullOrEmpty())
+            if (!url.IsNullOrEmpty())
             {
-                Localizations = GetLocalizations(UrlPCGamingWiki);
-                if (Localizations.Count > 0)
+                result = GetLocalizations(url);
+                if (result.Items.Count > 0)
                 {
-                    return Localizations;
+                    return result;
                 }
             }
 
-            Logger.Warn($"Not find localizations for {game.Name}");
-            return Localizations;
+            Logger.Warn($"[PCGamingWiki] localizations not found game=\"{game.Name}\"");
+            return result;
         }
 
-        private List<Localization> GetLocalizations(string url)
+        private ClientLocalizationsResult GetLocalizations(string url)
         {
-            List<Localization> Localizations = new List<Localization>();
+            ClientLocalizationsResult result = new ClientLocalizationsResult();
+            List<Localization> localizations = result.Items;
+            string pageUrl = url;
+            string gameName = string.Empty;
 
             try
             {
@@ -109,20 +100,20 @@ namespace CheckLocalizations.Clients
                 if (response.IsNullOrEmpty())
                 {
                     // Detail already logged by PCGamingWikiApi (empty / invalid / Cloudflare / no HTML).
-                    return Localizations;
+                    return result;
                 }
 
                 string wikiPageUrl = PCGamingWikiApi.BuildWikiPageUrl(
                     !displayTitle.IsNullOrEmpty() ? displayTitle : PCGamingWikiApi.TryGetWikiPageTitle(url));
                 if (!wikiPageUrl.IsNullOrEmpty())
                 {
-                    UrlPCGamingWiki = wikiPageUrl;
+                    pageUrl = wikiPageUrl;
                 }
 
                 HtmlParser parser = new HtmlParser();
                 IHtmlDocument htmlLocalization = parser.Parse(response);
 
-                GamePCGamingWiki = !displayTitle.IsNullOrEmpty()
+                gameName = !displayTitle.IsNullOrEmpty()
                     ? displayTitle
                     : htmlLocalization.QuerySelector("h1.article-title")?.InnerHtml;
 
@@ -168,7 +159,7 @@ namespace CheckLocalizations.Clients
                     notes = Regex.Replace(notes, "(</[^>]*>)", string.Empty);
                     notes = Regex.Replace(notes, "(<[^>]*>)", string.Empty);
 
-                    Localizations.Add(new Localization
+                    localizations.Add(new Localization
                     {
                         Language = language,
                         Ui = ui,
@@ -179,14 +170,16 @@ namespace CheckLocalizations.Clients
                     });
                 }
 
-                Common.LogDebug($"[PCGamingWiki] parse ok title=\"{GamePCGamingWiki}\" count={Localizations.Count} url=\"{UrlPCGamingWiki}\"");
+                Common.LogDebug($"[PCGamingWiki] parse ok title=\"{gameName}\" count={localizations.Count} url=\"{pageUrl}\"");
             }
             catch (Exception ex)
             {
                 Common.LogError(ex, false, $"[PCGamingWiki] parse failed url=\"{url}\"", true, PluginDatabase.PluginName);
             }
 
-            return Localizations;
+            result.Url = pageUrl ?? string.Empty;
+            result.GameName = gameName ?? string.Empty;
+            return result;
         }
 
 

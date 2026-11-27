@@ -169,6 +169,7 @@
       <DependentUpon>TransfertData.xaml</DependentUpon>
     </Compile>
     <Compile Include="Services\LocalizationsDatabase.cs" />
+    <Compile Include="Models\ClientLocalizationsResult.cs" />
     <Compile Include="Models\GameLanguage.cs" />
     <Compile Include="Models\GameLocalizations.cs" />
     <Compile Include="Models\Localization.cs" />

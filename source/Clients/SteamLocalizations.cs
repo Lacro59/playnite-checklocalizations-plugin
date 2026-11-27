@@ -1,10 +1,9 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CommonPluginsShared;
 using Playnite.SDK;
 using Playnite.SDK.Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CheckLocalizations.Services;
 using CommonPluginsStores.Steam;
 using CommonPluginsStores.Models;
@@ -12,6 +11,9 @@ using static CommonPluginsShared.PlayniteTools;
 
 namespace CheckLocalizations.Clients
 {
+    /// <summary>
+    /// Fetches localization support data from the Steam store.
+    /// </summary>
     public class SteamLocalizations
     {
         private static ILogger Logger => LogManager.GetLogger();
@@ -19,46 +21,46 @@ namespace CheckLocalizations.Clients
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
 
         private SteamApi SteamApi { get; set; }
-        private uint AppId { get; set; }
 
 
+        /// <summary>
+        /// Initializes a new instance of the <see cref="SteamLocalizations"/> class.
+        /// </summary>
         public SteamLocalizations()
         {
             SteamApi = new SteamApi(PluginDatabase.PluginName, ExternalPlugin.CheckLocalizations);
         }
 
 
-        public string GetUrl()
+        /// <summary>
+        /// Downloads localization rows for <paramref name="game"/> from Steam.
+        /// </summary>
+        /// <param name="game">Playnite game.</param>
+        /// <returns>Self-contained result (rows, URL, game name).</returns>
+        public ClientLocalizationsResult GetLocalizations(Game game)
         {
-            return $"https://store.steampowered.com/app/{AppId}/";
-        }
-
-        public string GetGameName()
-        {
-            return SteamApi.GetGameName(AppId);
-        }
-
-
-        public List<Localization> GetLocalizations(Game game)
-        {
-            List<Localization> localizations = new List<Localization>();
+            ClientLocalizationsResult result = new ClientLocalizationsResult();
+            uint appId = 0;
 
             try
             {
-                AppId = SteamApi.GetAppId(game);
-                if (AppId != 0)
+                appId = SteamApi.GetAppId(game);
+                if (appId != 0)
                 {
-                    GameInfos gameInfos = SteamApi.GetGameInfos(AppId.ToString(), null);
+                    result.Url = $"https://store.steampowered.com/app/{appId}/";
+                    result.GameName = SteamApi.GetGameName(appId) ?? string.Empty;
+
+                    GameInfos gameInfos = SteamApi.GetGameInfos(appId.ToString(), null);
                     if (gameInfos == null)
                     {
-                        Logger.Warn($"Error retrieving Steam data from {game.Name} - {AppId}");
-                        return localizations;
+                        Logger.Warn($"[Steam] retrieve failed game=\"{game.Name}\" appId={appId}");
+                        return result;
                     }
 
                     if (gameInfos.Languages.IsNullOrEmpty())
                     {
-                        Logger.Warn($"[Steam] Languages empty game=\"{game.Name}\" appId={AppId}");
-                        return localizations;
+                        Logger.Warn($"[Steam] Languages empty game=\"{game.Name}\" appId={appId}");
+                        return result;
                     }
 
                     string[] dataSplited = gameInfos.Languages.Split(new string[] { "<br>" }, StringSplitOptions.None);
@@ -110,7 +112,7 @@ namespace CheckLocalizations.Clients
                             Common.LogDebug($"[Steam] language remapped from=\"{languageRaw}\" to=\"{language}\"");
                         }
 
-                        localizations.Add(new Localization
+                        result.Items.Add(new Localization
                         {
                             Language = language,
                             Ui = ui,
@@ -123,15 +125,15 @@ namespace CheckLocalizations.Clients
                 }
                 else
                 {
-                    Logger.Warn($"Not find for {game.Name}");
+                    Logger.Warn($"[Steam] appId not found game=\"{game.Name}\"");
                 }
             }
             catch (Exception ex)
             {
-                Common.LogError(ex, false, $"Error with {game.Name} - {AppId}", true, PluginDatabase.PluginName);
+                Common.LogError(ex, false, $"[Steam] get localizations failed game=\"{game.Name}\" appId={appId}", true, PluginDatabase.PluginName);
             }
 
-            return localizations;
+            return result;
         }
     }
 }

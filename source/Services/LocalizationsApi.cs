@@ -1,4 +1,4 @@
-﻿using CheckLocalizations.Clients;
+using CheckLocalizations.Clients;
 using CheckLocalizations.Models;
 using CommonPluginsShared;
 using CommonPluginsShared.Extensions;
@@ -51,29 +51,37 @@ namespace CheckLocalizations.Services
 
             GameLocalizations gameLocalizations = CheckLocalizations.PluginDatabase.GetDefault(game);
 
-            List<Localization> LocalizationsGamingWiki = new List<Localization>();
-            List<Localization> LocalizationsSteam = new List<Localization>();
+            ClientLocalizationsResult wikiResult = null;
+            ClientLocalizationsResult steamResult = null;
 
             Task[] tasks = new Task[2];
-            tasks[0] = Task.Run(() => { LocalizationsGamingWiki = PCGamingWikiLocalizations.GetLocalizations(game); });
-            tasks[1] = Task.Run(() => { LocalizationsSteam = SteamLocalizations.GetLocalizations(game); });
+            tasks[0] = Task.Run(() => { wikiResult = PCGamingWikiLocalizations.GetLocalizations(game); });
+            tasks[1] = Task.Run(() => { steamResult = SteamLocalizations.GetLocalizations(game); });
 
             Task.WaitAll(tasks);
 
-            List<Localization> Localizations = new List<Localization>();
-            if (LocalizationsGamingWiki.Count >= LocalizationsSteam.Count)
-            {
-                Localizations = LocalizationsGamingWiki;
-                Common.LogDebug($"[LocalizationsApi] source=PCGamingWiki game=\"{game.Name}\" count={Localizations.Count}");
+            List<Localization> localizationsGamingWiki = wikiResult?.Items ?? new List<Localization>();
+            List<Localization> localizationsSteam = steamResult?.Items ?? new List<Localization>();
 
-                gameLocalizations.SourcesLink = new SourceLink { Name = "PCGamingWiki", GameName = PCGamingWikiLocalizations.GetGameName(), Url = PCGamingWikiLocalizations.GetUrl() };
+            List<Localization> localizations = new List<Localization>();
+            if (localizationsGamingWiki.Count >= localizationsSteam.Count)
+            {
+                localizations = localizationsGamingWiki;
+                Common.LogDebug($"[LocalizationsApi] source=PCGamingWiki game=\"{game.Name}\" count={localizations.Count}");
+
+                gameLocalizations.SourcesLink = new SourceLink
+                {
+                    Name = "PCGamingWiki",
+                    GameName = wikiResult?.GameName,
+                    Url = wikiResult?.Url
+                };
             }
             else
             {
                 // Merged PCGamingWikiLocalizations with SteamLocalizations
-                Localizations = LocalizationsSteam.Select(x =>
+                localizations = localizationsSteam.Select(x =>
                 {
-                    Localization wiki = LocalizationsGamingWiki.Find(y => y.Language.IsEqual(x.Language));
+                    Localization wiki = localizationsGamingWiki.Find(y => y.Language.IsEqual(x.Language));
                     return new Localization
                     {
                         Language = x.Language,
@@ -84,12 +92,17 @@ namespace CheckLocalizations.Services
                         IsManual = x.IsManual
                     };
                 }).ToList();
-                Common.LogDebug($"[LocalizationsApi] source=Steam game=\"{game.Name}\" count={Localizations.Count}");
+                Common.LogDebug($"[LocalizationsApi] source=Steam game=\"{game.Name}\" count={localizations.Count}");
 
-                gameLocalizations.SourcesLink = new SourceLink { Name = "Steam", GameName = SteamLocalizations.GetGameName(), Url = SteamLocalizations.GetUrl() };
+                gameLocalizations.SourcesLink = new SourceLink
+                {
+                    Name = "Steam",
+                    GameName = steamResult?.GameName,
+                    Url = steamResult?.Url
+                };
             }
 
-            gameLocalizations.Items = Localizations;
+            gameLocalizations.Items = localizations;
 
             return gameLocalizations;
         }
