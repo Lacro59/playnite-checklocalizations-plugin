@@ -27,7 +27,9 @@
                         <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsFlag}" />
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Source="{Binding FlagIconPath, IsAsync=True}" />
+                                <Image HorizontalAlignment="Center" Width="34" Height="24" VerticalAlignment="Center"
+                                       Stretch="Uniform" StretchDirection="Both"
+                                       Source="{Binding FlagIconPath, IsAsync=True}" />
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>

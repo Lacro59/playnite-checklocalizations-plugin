@@ -18,7 +18,7 @@
 
         <ItemsControl.ItemTemplate>
             <DataTemplate>
-                <Image Source="{Binding Icon, IsAsync=True}" ToolTip="{Binding Name}" Stretch="Fill" Margin="5" />
+                <Image Source="{Binding Icon, IsAsync=True}" StretchDirection="Both" Stretch="Uniform" ToolTip="{Binding Name}" Margin="5" />
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>
