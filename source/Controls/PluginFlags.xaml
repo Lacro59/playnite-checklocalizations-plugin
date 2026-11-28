@@ -1,24 +1,28 @@
-﻿<controls:PluginUserControlExtend
-    xmlns:controls="clr-namespace:CommonPluginsShared.Controls" 
+<controls:PluginUserControlExtend
+    xmlns:controls="clr-namespace:CommonPluginsShared.Controls"
     x:Class="CheckLocalizations.Controls.PluginFlags"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:CheckLocalizations.Controls"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=local:PluginFlagsDataContext, IsDesignTimeCreatable=True}">
 
-    <ItemsControl ItemsSource="{Binding ItemsSource}" Tag="{Binding CountItems}">
+    <ItemsControl ItemsSource="{Binding ItemsSource}">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-                <UniformGrid Columns="{Binding Tag, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                <WrapPanel Orientation="Horizontal" />
             </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
 
         <ItemsControl.ItemTemplate>
             <DataTemplate>
-                <Image Source="{Binding Icon, IsAsync=True}" StretchDirection="Both" Stretch="Uniform" ToolTip="{Binding Name}" Margin="5" />
+                <Image Source="{Binding Icon, IsAsync=True}"
+                       Width="34" Height="24"
+                       StretchDirection="Both" Stretch="Uniform"
+                       ToolTip="{Binding Name}"
+                       Margin="5" />
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>

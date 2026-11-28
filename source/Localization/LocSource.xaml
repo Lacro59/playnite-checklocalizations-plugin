@@ -1,4 +1,4 @@
-﻿<?xml version="1.0"?>
+<?xml version="1.0"?>
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <sys:String x:Key="LOCCheckLocalizationsFlag">Flag</sys:String>
@@ -24,7 +24,7 @@
     <sys:String x:Key="LOCCheckLocalizationsIntegrationFlags">Display the list of available language flags</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplaySelectedFlags">Show only flags whose language is tagged</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Show only known flags</sys:String>
-    
+
     <sys:String x:Key="LOCCheckLocalizationsProgressBar">Game languages: found {0} - not found {1}</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsProgressBarTag">Processing, please wait...</sys:String>
 
@@ -45,5 +45,11 @@
     <sys:String x:Key="LOCCheckLocalizationsAudio">Audio</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSub">Subtitles</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Notes</sys:String>
+
+    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportHackable">Hackable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">No native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNotApplicable">Not applicable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Unknown</sys:String>
 
 </ResourceDictionary>

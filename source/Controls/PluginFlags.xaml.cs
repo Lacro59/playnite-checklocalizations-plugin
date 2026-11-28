@@ -55,7 +55,6 @@ namespace CheckLocalizations.Controls
         public override void SetDefaultDataContext()
         {
             ControlDataContext.IsActivated = PluginDatabase.PluginSettings.EnableIntegrationFlags;
-            ControlDataContext.CountItems = 0;
             ControlDataContext.ItemsSource = new ObservableCollection<ItemList>();
         }
 
@@ -64,15 +63,14 @@ namespace CheckLocalizations.Controls
         {
             GameLocalizations gameLocalization = (GameLocalizations)pluginGameData;
 
-            System.Collections.Generic.List<GameLanguage> TaggedLanguage = PluginDatabase.PluginSettings.GameLanguages
+            List<GameLanguage> taggedLanguage = PluginDatabase.PluginSettings.GameLanguages
                 .FindAll(x => x.IsTag && gameLocalization.Items.Any(y => x.Name.IsEqual(y.Language)));
 
             ObservableCollection<ItemList> itemLists = gameLocalization.Items
-                .Where(x => (!PluginDatabase.PluginSettings.OnlyDisplaySelectedFlags || TaggedLanguage.Any(y => x.Language.IsEqual(y.Name)))
+                .Where(x => (!PluginDatabase.PluginSettings.OnlyDisplaySelectedFlags || taggedLanguage.Any(y => x.Language.IsEqual(y.Name)))
                         && (!PluginDatabase.PluginSettings.OnlyDisplayExistingFlags || x.IsKnowFlag))
                 .Select(x => new ItemList { Name = x.DisplayName, Icon = FlagAssetCache.GetBitmap(x.FlagIconPath) }).ToObservable();
 
-            ControlDataContext.CountItems = itemLists.Count;
             ControlDataContext.ItemsSource = itemLists;
         }
     }
@@ -86,11 +84,6 @@ namespace CheckLocalizations.Controls
 
         /// <inheritdoc/>
         public bool IsActivated { get => _isActivated; set => SetValue(ref _isActivated, value); }
-
-        private int _countItems;
-
-        /// <summary>Gets or sets the number of flag items.</summary>
-        public int CountItems { get => _countItems; set => SetValue(ref _countItems, value); }
 
         private ObservableCollection<ItemList> _itemsSource;
 

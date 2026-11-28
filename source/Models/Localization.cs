@@ -4,8 +4,11 @@ using Playnite.SDK;
 using Playnite.SDK.Data;
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace CheckLocalizations.Models
@@ -104,6 +107,42 @@ namespace CheckLocalizations.Models
         public bool IsOkAudio => Audio == SupportStatus.Native || Audio == SupportStatus.Hackable;
         [DontSerialize]
         public bool IsOkSub => Sub == SupportStatus.Native || Sub == SupportStatus.Hackable;
+
+        /// <summary>Gets the Steam-style glyph for <see cref="Ui"/>.</summary>
+        [DontSerialize]
+        public string UiSteamGlyph => GetSteamGlyph(Ui);
+
+        /// <summary>Gets the Steam-style glyph for <see cref="Audio"/>.</summary>
+        [DontSerialize]
+        public string AudioSteamGlyph => GetSteamGlyph(Audio);
+
+        /// <summary>Gets the Steam-style glyph for <see cref="Sub"/>.</summary>
+        [DontSerialize]
+        public string SubSteamGlyph => GetSteamGlyph(Sub);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Ui"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily UiSteamFontFamily => GetSteamFontFamily(Ui);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Audio"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily AudioSteamFontFamily => GetSteamFontFamily(Audio);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Sub"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily SubSteamFontFamily => GetSteamFontFamily(Sub);
+
+        /// <summary>Gets the localized tooltip for <see cref="Ui"/>.</summary>
+        [DontSerialize]
+        public string UiStatusTooltip => GetStatusTooltip(Ui);
+
+        /// <summary>Gets the localized tooltip for <see cref="Audio"/>.</summary>
+        [DontSerialize]
+        public string AudioStatusTooltip => GetStatusTooltip(Audio);
+
+        /// <summary>Gets the localized tooltip for <see cref="Sub"/>.</summary>
+        [DontSerialize]
+        public string SubStatusTooltip => GetStatusTooltip(Sub);
 
         private static string GetFlagsDirectory()
         {
@@ -208,6 +247,70 @@ namespace CheckLocalizations.Models
             }
         }
 
+        /// <summary>
+        /// Steam-style glyph: CommonFont for native/hackable (plugin PUA), FontIcoFont Media codepoints otherwise.
+        /// </summary>
+        private static string GetSteamGlyph(SupportStatus supportStatus)
+        {
+            switch (supportStatus)
+            {
+                case SupportStatus.Native:
+                    return "\uE93D";
+                case SupportStatus.Hackable:
+                    return "\uEA36";
+                case SupportStatus.NoNative:
+                    return "\uEF00";
+                case SupportStatus.NotApplicable:
+                    return "\uEF22";
+                case SupportStatus.Unknown:
+                default:
+                    return "\uEF4E";
+            }
+        }
+
+        private static FontFamily GetSteamFontFamily(SupportStatus supportStatus)
+        {
+            string resourceKey = supportStatus == SupportStatus.Native || supportStatus == SupportStatus.Hackable
+                ? "CommonFont"
+                : "FontIcoFont";
+
+            if (Application.Current != null && Application.Current.Resources.Contains(resourceKey))
+            {
+                FontFamily family = Application.Current.Resources[resourceKey] as FontFamily;
+                if (family != null)
+                {
+                    return family;
+                }
+            }
+
+            return new FontFamily("Segoe UI Symbol");
+        }
+
+        private static string GetStatusTooltip(SupportStatus supportStatus)
+        {
+            string key;
+            switch (supportStatus)
+            {
+                case SupportStatus.Native:
+                    key = "LOCCheckLocalizationsSupportNative";
+                    break;
+                case SupportStatus.Hackable:
+                    key = "LOCCheckLocalizationsSupportHackable";
+                    break;
+                case SupportStatus.NoNative:
+                    key = "LOCCheckLocalizationsSupportNoNative";
+                    break;
+                case SupportStatus.NotApplicable:
+                    key = "LOCCheckLocalizationsSupportNotApplicable";
+                    break;
+                case SupportStatus.Unknown:
+                default:
+                    key = "LOCCheckLocalizationsSupportUnknown";
+                    break;
+            }
+
+            return ResourceProvider.GetString(key);
+        }
 
         [DontSerialize]
         public bool UiStylePcGamingWiki => CheckLocalizations.PluginDatabase.PluginSettings.UiStylePcGamingWiki;
