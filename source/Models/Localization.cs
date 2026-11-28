@@ -1,17 +1,16 @@
-﻿using CheckLocalizations.Services;
+using CheckLocalizations.Services;
 using CommonPluginsShared.Extensions;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 using System;
-using System.Collections.Generic;
-using System.Drawing.Imaging;
+using System.Collections.Concurrent;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Windows.Media.Imaging;
 
 namespace CheckLocalizations.Models
 {
+    /// <summary>Support level for UI, audio or subtitles.</summary>
     public enum SupportStatus
     {
         Native,
@@ -22,10 +21,24 @@ namespace CheckLocalizations.Models
     }
 
 
+    /// <summary>
+    /// One language row for a game (store / wiki / manual), with display and flag helpers for theme bindings.
+    /// </summary>
     public class Localization : ObservableObject
     {
         private static ILogger Logger => LogManager.GetLogger();
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
+
+        private static readonly ConcurrentDictionary<string, byte> MissingFlagWarnedLanguages =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
+        private static string _flagsDirectory;
+        private static string _fallbackFlagPath;
+        private static string _iconHackable;
+        private static string _iconNative;
+        private static string _iconNoNative;
+        private static string _iconNotApplicable;
+        private static string _iconUnknown;
 
         public string Language { get; set; }
         public SupportStatus Ui { get; set; }
@@ -55,31 +68,32 @@ namespace CheckLocalizations.Models
         {
             get
             {
-                string pathResourcesFlags = GetFlagsDirectory();
                 if (TryGetFlagFilePath(out string flagPath))
                 {
                     return flagPath;
                 }
 
-                string alpha2 = PluginDatabase.PluginSettings.GameLanguages
-                    .FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
-                Logger.Warn($"[Flags] No flag find language=\"{Language}\" alpha2=\"{alpha2}\"");
-                return Path.Combine(pathResourcesFlags, "__.png");
+                PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage missingLanguage);
+                string alpha2 = missingLanguage?.Alpha2;
+                WarnMissingFlagOnce(Language, alpha2);
+                return GetFallbackFlagPath();
             }
         }
 
         [DontSerialize]
-        public BitmapImage FlagIcon => BitmapExtensions.BitmapFromFile(FlagIconPath);
+        public BitmapImage FlagIcon => FlagAssetCache.GetBitmap(FlagIconPath);
 
         [DontSerialize]
         public string DisplayName
         {
             get
             {
-                GameLanguage gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.GameLanguages
-                    .FirstOrDefault(x => x.Name.Equals(Language, StringComparison.OrdinalIgnoreCase));
+                if (PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage))
+                {
+                    return gameLanguage.DisplayName ?? Language;
+                }
 
-                return gameLanguage?.DisplayName ?? Language;
+                return Language;
             }
         }
 
@@ -93,7 +107,37 @@ namespace CheckLocalizations.Models
 
         private static string GetFlagsDirectory()
         {
-            return Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
+            if (_flagsDirectory == null)
+            {
+                _flagsDirectory = Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
+            }
+
+            return _flagsDirectory;
+        }
+
+        private static string GetFallbackFlagPath()
+        {
+            if (_fallbackFlagPath == null)
+            {
+                _fallbackFlagPath = Path.Combine(GetFlagsDirectory(), "__.png");
+            }
+
+            return _fallbackFlagPath;
+        }
+
+        private static void WarnMissingFlagOnce(string language, string alpha2)
+        {
+            if (language.IsNullOrEmpty())
+            {
+                return;
+            }
+
+            if (!MissingFlagWarnedLanguages.TryAdd(language, 0))
+            {
+                return;
+            }
+
+            Logger.Warn($"[Flags] no flag language=\"{language}\" alpha2=\"{alpha2}\"");
         }
 
         /// <summary>
@@ -109,15 +153,16 @@ namespace CheckLocalizations.Models
                 return false;
             }
 
-            string alpha2 = PluginDatabase.PluginSettings.GameLanguages
-                .FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
-            if (alpha2.IsNullOrEmpty())
+            if (!PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage)
+                || gameLanguage.Alpha2.IsNullOrEmpty())
             {
                 return false;
             }
 
+            string alpha2 = gameLanguage.Alpha2;
+
             string candidate = Path.Combine(GetFlagsDirectory(), $"{alpha2.ToUpperInvariant()}@3x.png");
-            if (!File.Exists(candidate))
+            if (!FlagAssetCache.FileExists(candidate))
             {
                 return false;
             }
@@ -126,22 +171,38 @@ namespace CheckLocalizations.Models
             return true;
         }
 
-        private string GetImage(SupportStatus supportStatus)
+        private static void EnsureStatusIconPaths()
         {
-            string pluginFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            if (_iconNative != null)
+            {
+                return;
+            }
+
+            string pluginFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
+            string resources = Path.Combine(pluginFolder, "Resources");
+            _iconHackable = Path.Combine(resources, "hackable.png");
+            _iconNative = Path.Combine(resources, "native.png");
+            _iconNoNative = Path.Combine(resources, "nonative.png");
+            _iconNotApplicable = Path.Combine(resources, "notapplicable.png");
+            _iconUnknown = Path.Combine(resources, "unknown.png");
+        }
+
+        private static string GetImage(SupportStatus supportStatus)
+        {
+            EnsureStatusIconPaths();
 
             switch (supportStatus)
             {
                 case SupportStatus.Hackable:
-                    return $"{pluginFolder}\\Resources\\hackable.png";
+                    return _iconHackable;
                 case SupportStatus.Native:
-                    return $"{pluginFolder}\\Resources\\native.png";
+                    return _iconNative;
                 case SupportStatus.NoNative:
-                    return $"{pluginFolder}\\Resources\\nonative.png";
+                    return _iconNoNative;
                 case SupportStatus.NotApplicable:
-                    return $"{pluginFolder}\\Resources\\notapplicable.png";
+                    return _iconNotApplicable;
                 case SupportStatus.Unknown:
-                    return $"{pluginFolder}\\Resources\\unknown.png";
+                    return _iconUnknown;
                 default:
                     return string.Empty;
             }

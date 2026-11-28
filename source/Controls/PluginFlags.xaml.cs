@@ -1,4 +1,4 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CheckLocalizations.Services;
 using CommonPluginsShared.Collections;
 using CommonPluginsShared.Controls;
@@ -70,7 +70,7 @@ namespace CheckLocalizations.Controls
             ObservableCollection<ItemList> itemLists = gameLocalization.Items
                 .Where(x => (!PluginDatabase.PluginSettings.OnlyDisplaySelectedFlags || TaggedLanguage.Any(y => x.Language.IsEqual(y.Name)))
                         && (!PluginDatabase.PluginSettings.OnlyDisplayExistingFlags || x.IsKnowFlag))
-                .Select(x => new ItemList { Name = x.DisplayName, Icon = x.FlagIcon }).ToObservable();
+                .Select(x => new ItemList { Name = x.DisplayName, Icon = FlagAssetCache.GetBitmap(x.FlagIconPath) }).ToObservable();
 
             ControlDataContext.CountItems = itemLists.Count;
             ControlDataContext.ItemsSource = itemLists;

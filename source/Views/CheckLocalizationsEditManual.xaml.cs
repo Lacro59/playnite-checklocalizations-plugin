@@ -80,7 +80,7 @@ namespace CheckLocalizations.Views
             };
 
             GameLocalizations.Items.Add(localization);
-            GameLocalizations.Items.Sort((x, y) => x.Language.CompareTo(y.Language));
+            GameLocalizations.SortItemsByDisplayName();
 
             ListViewLanguages.ItemsSource = null;
             ListViewLanguages.ItemsSource = GameLocalizations.Items.Where(x => x.IsManual).ToList();

@@ -61,9 +61,21 @@ namespace CheckLocalizations.Services
                 }
             }
 
-            gameLocalizations?.Items?.Sort((x, y) => x.DisplayName.CompareTo(y.DisplayName));
-
             return gameLocalizations;
+        }
+
+        /// <inheritdoc/>
+        public override void Add(GameLocalizations itemToAdd)
+        {
+            itemToAdd?.SortItemsByDisplayName();
+            base.Add(itemToAdd);
+        }
+
+        /// <inheritdoc/>
+        public override void Update(GameLocalizations itemToUpdate)
+        {
+            itemToUpdate?.SortItemsByDisplayName();
+            base.Update(itemToUpdate);
         }
 
         /// <inheritdoc/>

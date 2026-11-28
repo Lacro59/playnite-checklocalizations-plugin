@@ -1,4 +1,4 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CommonPluginsShared;
 using CommonPluginsShared.Extensions;
 using CommonPluginsShared.Interfaces;
@@ -28,6 +28,10 @@ namespace CheckLocalizations
 
         /// <summary>Gets or sets the known game languages (native / tag flags).</summary>
         public List<GameLanguage> GameLanguages { get; set; } = new List<GameLanguage>();
+
+        /// <summary>Name → <see cref="GameLanguage"/> lookup (OrdinalIgnoreCase). Rebuilt via <see cref="RebuildGameLanguagesIndex"/>.</summary>
+        [DontSerialize]
+        private Dictionary<string, GameLanguage> _gameLanguagesByName;
 
         /// <summary>Gets or sets whether the Steam UI style is selected for localization display.</summary>
         public bool UiStyleSteam { get; set; } = false;
@@ -85,6 +89,52 @@ namespace CheckLocalizations
         public bool AddedSimilarWhenManual { get; set; } = true;
 
         #endregion
+
+        /// <summary>
+        /// Rebuilds the case-insensitive name index over <see cref="GameLanguages"/>.
+        /// Call after load and after settings edits that change the list.
+        /// </summary>
+        public void RebuildGameLanguagesIndex()
+        {
+            Dictionary<string, GameLanguage> index = new Dictionary<string, GameLanguage>(StringComparer.OrdinalIgnoreCase);
+            if (GameLanguages != null)
+            {
+                foreach (GameLanguage language in GameLanguages)
+                {
+                    if (language?.Name == null)
+                    {
+                        continue;
+                    }
+
+                    index[language.Name] = language;
+                }
+            }
+
+            _gameLanguagesByName = index;
+            Common.LogDebug($"[Settings] RebuildGameLanguagesIndex count={index.Count}");
+        }
+
+        /// <summary>
+        /// Looks up a <see cref="GameLanguage"/> by canonical name (case-insensitive).
+        /// </summary>
+        /// <param name="name">Language name (e.g. store / PCGW key).</param>
+        /// <param name="gameLanguage">Resolved entry when found.</param>
+        /// <returns><c>true</c> when <paramref name="name"/> maps to a known language.</returns>
+        public bool TryGetGameLanguage(string name, out GameLanguage gameLanguage)
+        {
+            gameLanguage = null;
+            if (name.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            if (_gameLanguagesByName == null)
+            {
+                RebuildGameLanguagesIndex();
+            }
+
+            return _gameLanguagesByName.TryGetValue(name, out gameLanguage);
+        }
 
         #region Variables exposed
 
@@ -153,6 +203,8 @@ namespace CheckLocalizations
                 gameLanguage.Alpha2 = gameLanguages.FirstOrDefault(x => x.Name.IsEqual(gameLanguage.Name))?.Alpha2 ?? string.Empty;
                 gameLanguage.Alpha3 = gameLanguages.FirstOrDefault(x => x.Name.IsEqual(gameLanguage.Name))?.Alpha3 ?? string.Empty;
             }
+
+            Settings.RebuildGameLanguagesIndex();
         }
 
         /// <inheritdoc/>
@@ -165,6 +217,7 @@ namespace CheckLocalizations
         public void CancelEdit()
         {
             CopySettingsValues(EditingClone, Settings);
+            Settings.RebuildGameLanguagesIndex();
             OnPropertyChanged(nameof(Settings));
         }
 
@@ -174,6 +227,7 @@ namespace CheckLocalizations
             Settings.EnableTag = Settings.EnableTagAudio || Settings.EnableTagSingle;
 
             PersistSettings(Plugin, Settings);
+            Settings.RebuildGameLanguagesIndex();
             CheckLocalizations.PluginDatabase.PluginSettings = Settings;
             OnPropertyChanged();
         }
