@@ -7,22 +7,26 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:CheckLocalizations.Controls"
     mc:Ignorable="d"
+    VerticalContentAlignment="Center"
     d:DataContext="{d:DesignInstance Type=local:PluginFlagsDataContext, IsDesignTimeCreatable=True}">
 
-    <ItemsControl ItemsSource="{Binding ItemsSource}">
+    <ItemsControl ItemsSource="{Binding ItemsSource}"
+                  VerticalAlignment="Center"
+                  HorizontalAlignment="Left">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" />
             </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
 
         <ItemsControl.ItemTemplate>
             <DataTemplate>
                 <Image Source="{Binding Icon, IsAsync=True}"
-                       Width="34" Height="24"
-                       StretchDirection="Both" Stretch="Uniform"
+                       Height="16"
+                       VerticalAlignment="Center"
+                       Stretch="Uniform" StretchDirection="DownOnly"
                        ToolTip="{Binding Name}"
-                       Margin="5" />
+                       Margin="4,0" />
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>
