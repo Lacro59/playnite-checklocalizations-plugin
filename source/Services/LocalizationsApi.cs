@@ -41,7 +41,7 @@ namespace CheckLocalizations.Services
         }
 
         /// <summary>
-        /// Gets localizations for a game, preferring the richer of PCGamingWiki or Steam sources.
+        /// Gets localizations for a game by union of PCGamingWiki and Steam rows (PCGamingWiki fields win on overlap).
         /// </summary>
         /// <param name="game">Playnite game.</param>
         /// <returns>Merged localization entry.</returns>
@@ -63,12 +63,23 @@ namespace CheckLocalizations.Services
             List<Localization> localizationsGamingWiki = wikiResult?.Items ?? new List<Localization>();
             List<Localization> localizationsSteam = steamResult?.Items ?? new List<Localization>();
 
-            List<Localization> localizations = new List<Localization>();
-            if (localizationsGamingWiki.Count >= localizationsSteam.Count)
+            // Union by language: keep every PCGamingWiki row; add Steam-only languages.
+            List<Localization> localizations = new List<Localization>(localizationsGamingWiki);
+            int addedFromSteam = 0;
+            foreach (Localization steam in localizationsSteam)
             {
-                localizations = localizationsGamingWiki;
-                Common.LogDebug($"[LocalizationsApi] source=PCGamingWiki game=\"{game.Name}\" count={localizations.Count}");
+                if (localizations.Any(existing => existing.Language.IsEqual(steam.Language)))
+                {
+                    continue;
+                }
 
+                localizations.Add(steam);
+                addedFromSteam++;
+            }
+
+            // Displayed source: PCGamingWiki whenever it contributed at least one row.
+            if (localizationsGamingWiki.Count > 0)
+            {
                 gameLocalizations.SourcesLink = new SourceLink
                 {
                     Name = "PCGamingWiki",
@@ -78,22 +89,6 @@ namespace CheckLocalizations.Services
             }
             else
             {
-                // Merged PCGamingWikiLocalizations with SteamLocalizations
-                localizations = localizationsSteam.Select(x =>
-                {
-                    Localization wiki = localizationsGamingWiki.Find(y => y.Language.IsEqual(x.Language));
-                    return new Localization
-                    {
-                        Language = x.Language,
-                        Audio = wiki != null ? wiki.Audio : x.Audio,
-                        Notes = wiki != null ? wiki.Notes : x.Notes,
-                        Sub = wiki != null ? wiki.Sub : x.Sub,
-                        Ui = wiki != null ? wiki.Ui : x.Ui,
-                        IsManual = x.IsManual
-                    };
-                }).ToList();
-                Common.LogDebug($"[LocalizationsApi] source=Steam game=\"{game.Name}\" count={localizations.Count}");
-
                 gameLocalizations.SourcesLink = new SourceLink
                 {
                     Name = "Steam",
@@ -101,6 +96,8 @@ namespace CheckLocalizations.Services
                     Url = steamResult?.Url
                 };
             }
+
+            Common.LogDebug($"[LocalizationsApi] merge game=\"{game.Name}\" wiki={localizationsGamingWiki.Count} steam={localizationsSteam.Count} addedFromSteam={addedFromSteam} total={localizations.Count} sourceLink={gameLocalizations.SourcesLink.Name}");
 
             gameLocalizations.Items = localizations;
 
