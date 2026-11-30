@@ -1,7 +1,6 @@
-﻿using Playnite.SDK;
+using Playnite.SDK;
 using System;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,22 +19,12 @@ namespace CheckLocalizations.Views
         public CheckLocalizationsSettingsView()
         {
             InitializeComponent();
-            Loaded += OnLoaded;
 
             string pluginFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
             imgNative.Source = new BitmapImage(new Uri($"{pluginFolder}\\Resources\\native.png"));
             imgNoNative.Source = new BitmapImage(new Uri($"{pluginFolder}\\Resources\\nonative.png"));
             imgNotApplicable.Source = new BitmapImage(new Uri($"{pluginFolder}\\Resources\\notapplicable.png"));
             imgUnknown.Source = new BitmapImage(new Uri($"{pluginFolder}\\Resources\\unknown.png"));
-        }
-
-        private void OnLoaded(object sender, RoutedEventArgs e)
-        {
-            Loaded -= OnLoaded;
-            if (DataContext is CheckLocalizationsSettingsViewModel viewModel && viewModel.Settings?.GameLanguages != null)
-            {
-                lbGameLanguages.ItemsSource = viewModel.Settings.GameLanguages.OrderBy(x => x.Name).ToList();
-            }
         }
 
         private void ButtonAddTag_Click(object sender, RoutedEventArgs e)

@@ -115,15 +115,24 @@
                     </CheckBox>
 
                     <Grid Name="PART_GridContener" Grid.Column="0" Grid.Row="4" Grid.ColumnSpan="3" >
-                        <ListView ItemsSource="{Binding Settings.GameLanguages}"
-                                  Name="lbGameLanguages">
+                        <AttachedProperties:ListViewExtend x:Name="lbGameLanguages"
+                                                           Style="{StaticResource {x:Type ListView}}"
+                                                           ItemsSource="{Binding TagsLanguagesView}"
+                                                           SortingEnable="True"
+                                                           SortingDefaultDataName="Name"
+                                                           SortingSortDirection="Ascending">
                             <ListView.View>
                                 <GridView>
-                                    <GridViewColumn Header="{DynamicResource LOCNameLabel}" Width="150" DisplayMemberBinding="{Binding Name}" />
+                                    <GridViewColumn Width="150" DisplayMemberBinding="{Binding Name}">
+                                        <GridViewColumnHeader Content="{DynamicResource LOCNameLabel}" />
+                                    </GridViewColumn>
 
-                                    <GridViewColumn Header="{DynamicResource LOCNameLabel}" Width="150" DisplayMemberBinding="{Binding DisplayName}" />
+                                    <GridViewColumn Width="150" DisplayMemberBinding="{Binding DisplayName}">
+                                        <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsDisplayName}" />
+                                    </GridViewColumn>
 
-                                    <GridViewColumn Header="{DynamicResource LOCTagLabel}" Width="50">
+                                    <GridViewColumn Width="50">
+                                        <GridViewColumnHeader Content="{DynamicResource LOCTagLabel}" Tag="IsTag" />
                                         <GridViewColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox IsChecked="{Binding IsTag}"
@@ -152,7 +161,8 @@
                                         </GridViewColumn.CellTemplate>
                                     </GridViewColumn>
 
-                                    <GridViewColumn Header="{DynamicResource LOCCheckLocalizationIsNative}" Width="150">
+                                    <GridViewColumn Width="150">
+                                        <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationIsNative}" Tag="IsNative" />
                                         <GridViewColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox IsChecked="{Binding IsNative}"
@@ -163,7 +173,7 @@
                                     </GridViewColumn>
                                 </GridView>
                             </ListView.View>
-                        </ListView>
+                        </AttachedProperties:ListViewExtend>
                     </Grid>
 
                     <Grid Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="6">
@@ -384,6 +394,78 @@
                     </Expander>
                 </Grid>
             </StackPanel>
+        </TabItem>
+
+        <TabItem Header="{DynamicResource LOCCheckLocalizationsFlagsTab}">
+            <Grid Margin="0,10,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <AttachedProperties:ListViewExtend Grid.Row="0"
+                                                   Style="{StaticResource {x:Type ListView}}"
+                                                   ItemsSource="{Binding FlagsLanguagesView}"
+                                                   SelectedItem="{Binding SelectedFlagLanguage}"
+                                                   SortingEnable="True"
+                                                   SortingDefaultDataName="DisplayName"
+                                                   SortingSortDirection="Ascending"
+                                                   VerticalAlignment="Stretch">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Width="140" DisplayMemberBinding="{Binding Name}">
+                                <GridViewColumnHeader Content="{DynamicResource LOCNameLabel}" />
+                            </GridViewColumn>
+                            <GridViewColumn Width="160" DisplayMemberBinding="{Binding DisplayName}">
+                                <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsDisplayName}" />
+                            </GridViewColumn>
+                            <GridViewColumn Width="90" DisplayMemberBinding="{Binding IsUserDefined}">
+                                <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsUserDefinedColumn}" />
+                            </GridViewColumn>
+                            <GridViewColumn Width="80" DisplayMemberBinding="{Binding HasCustomFlag}">
+                                <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsCustomFlagColumn}" />
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </AttachedProperties:ListViewExtend>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="10" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0"
+                            Width="72" Height="48"
+                            BorderBrush="{DynamicResource PopupBorderBrush}"
+                            BorderThickness="{DynamicResource PopupBorderThickness}"
+                            Background="{DynamicResource PopupBackgroundBrush}">
+                        <Image Source="{Binding SelectedFlagPreview}" Stretch="Uniform" Margin="4" />
+                    </Border>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="{DynamicResource LOCCheckLocalizationsChooseFlagImage}"
+                                Command="{Binding CmdChooseCustomFlag}"
+                                Margin="0,0,10,0" MinWidth="140" />
+                        <Button Content="{DynamicResource LOCResetLabel}"
+                                Command="{Binding CmdResetCustomFlag}"
+                                MinWidth="100" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Grid.Row="4" Orientation="Horizontal">
+                    <Button Content="{DynamicResource LOCAddTitle}"
+                            Command="{Binding CmdAddUserLanguage}"
+                            Margin="0,0,10,0" MinWidth="100" />
+                    <Button Content="{DynamicResource LOCRemoveTitle}"
+                            Command="{Binding CmdRemoveUserLanguage}"
+                            MinWidth="100" />
+                </StackPanel>
+            </Grid>
         </TabItem>
 
         <TabItem Header="{DynamicResource LOCCommonDebugTab}">

@@ -35,6 +35,9 @@ namespace CheckLocalizations.Models
         private static readonly ConcurrentDictionary<string, byte> MissingFlagWarnedLanguages =
             new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly ConcurrentDictionary<string, byte> MissingCustomFlagWarnedLanguages =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
         private static string _flagsDirectory;
         private static string _fallbackFlagPath;
         private static string _iconHackable;
@@ -58,7 +61,7 @@ namespace CheckLocalizations.Models
         public string SubIcon => GetImage(Sub);
 
         /// <summary>
-        /// Gets whether this language maps to an existing flag asset via <c>lang.json</c> Alpha2.
+        /// Gets whether this language maps to a resolvable flag (custom under user data, or shipped via Alpha2).
         /// </summary>
         [DontSerialize]
         public bool IsKnowFlag => TryGetFlagFilePath(out _);
@@ -179,8 +182,23 @@ namespace CheckLocalizations.Models
             Logger.Warn($"[Flags] no flag language=\"{language}\" alpha2=\"{alpha2}\"");
         }
 
+        private static void WarnCustomFlagMissingOnce(string language, string customFlagFileName)
+        {
+            if (language.IsNullOrEmpty())
+            {
+                return;
+            }
+
+            if (!MissingCustomFlagWarnedLanguages.TryAdd(language, 0))
+            {
+                return;
+            }
+
+            Logger.Warn($"[Flags] custom flag missing language=\"{language}\" file=\"{customFlagFileName}\"");
+        }
+
         /// <summary>
-        /// Resolves a flag file from <see cref="Language"/> via <c>GameLanguages</c> Alpha2 when the PNG exists.
+        /// Resolves a flag file: user custom under <c>PluginUserDataPath/Flags</c> first, then shipped Alpha2 asset.
         /// </summary>
         /// <param name="flagPath">Absolute path when found.</param>
         /// <returns><c>true</c> when a concrete flag file exists.</returns>
@@ -192,15 +210,31 @@ namespace CheckLocalizations.Models
                 return false;
             }
 
-            if (!PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage)
-                || gameLanguage.Alpha2.IsNullOrEmpty())
+            if (!PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage))
             {
                 return false;
             }
 
-            string alpha2 = gameLanguage.Alpha2;
+            if (gameLanguage.HasCustomFlag)
+            {
+                string customPath = CustomFlagStore.TryResolveAbsolutePath(
+                    PluginDatabase.Paths.PluginUserDataPath,
+                    gameLanguage.CustomFlagFileName);
+                if (!customPath.IsNullOrEmpty() && FlagAssetCache.FileExists(customPath))
+                {
+                    flagPath = customPath;
+                    return true;
+                }
 
-            string candidate = Path.Combine(GetFlagsDirectory(), $"{alpha2.ToUpperInvariant()}@3x.png");
+                WarnCustomFlagMissingOnce(Language, gameLanguage.CustomFlagFileName);
+            }
+
+            if (gameLanguage.Alpha2.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            string candidate = Path.Combine(GetFlagsDirectory(), $"{gameLanguage.Alpha2.ToUpperInvariant()}@3x.png");
             if (!FlagAssetCache.FileExists(candidate))
             {
                 return false;

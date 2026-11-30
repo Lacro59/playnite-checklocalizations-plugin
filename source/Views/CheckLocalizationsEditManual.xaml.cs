@@ -42,23 +42,41 @@ namespace CheckLocalizations.Views
         private void RefreshAvailable()
         {
             GameLanguageAvailable = new List<GameLanguage>();
+            int userDefinedAvailable = 0;
             foreach (GameLanguage gameLanguage in PluginDatabase.PluginSettings.GameLanguages)
             {
-                if (GameLanguageAvailable.FirstOrDefault(x => x.Name.IsEqual(gameLanguage.Name)) == null)
+                if (gameLanguage?.Name == null)
                 {
-                    if (!GameLocalizations.Items.Where(x => x.IsManual).Any(s => s.DisplayName.IsEqual(gameLanguage.DisplayName)))
-                    {
-                        GameLanguageAvailable.Add(gameLanguage);
-                    }
+                    continue;
+                }
+
+                if (GameLanguageAvailable.Any(x => x.Name.IsEqual(gameLanguage.Name)))
+                {
+                    continue;
+                }
+
+                // Exclude languages already present as manual rows (match canonical Name, including user-defined).
+                if (GameLocalizations.Items.Any(s => s.IsManual && s.Language.IsEqual(gameLanguage.Name)))
+                {
+                    continue;
+                }
+
+                GameLanguageAvailable.Add(gameLanguage);
+                if (gameLanguage.IsUserDefined)
+                {
+                    userDefinedAvailable++;
                 }
             }
 
-
-            GameLanguageAvailable.Sort((x, y) => x.DisplayName.CompareTo(y.DisplayName));
+            GameLanguageAvailable.Sort((x, y) => string.Compare(
+                x.DisplayName ?? x.Name,
+                y.DisplayName ?? y.Name,
+                System.StringComparison.CurrentCultureIgnoreCase));
 
             PART_LocalizationSelection.ItemsSource = null;
             PART_LocalizationSelection.ItemsSource = GameLanguageAvailable;
             PART_LocalizationSelection.SelectedIndex = -1;
+            Common.LogDebug($"[EditManual] available={GameLanguageAvailable.Count} userDefinedAvailable={userDefinedAvailable}");
         }
 
 

@@ -1,7 +1,7 @@
+using CommonPluginsShared;
 using CommonPluginsShared.Extensions;
 using System;
 using System.Collections.Concurrent;
-using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Media.Imaging;
 
@@ -49,6 +49,32 @@ namespace CheckLocalizations.Services
             }
 
             return ImageByPath.GetOrAdd(path, p => BitmapExtensions.BitmapFromFile(p, FlagLoadProperties));
+        }
+
+        /// <summary>
+        /// Drops cached existence and image entries for <paramref name="path"/> (e.g. after copy/delete of a custom flag).
+        /// </summary>
+        /// <param name="path">Absolute file path previously queried.</param>
+        public static void Invalidate(string path)
+        {
+            if (path.IsNullOrEmpty())
+            {
+                return;
+            }
+
+            ExistsByPath.TryRemove(path, out _);
+            ImageByPath.TryRemove(path, out _);
+            Common.LogDebug($"[Flags] cache invalidate path=\"{path}\"");
+        }
+
+        /// <summary>
+        /// Clears the entire session cache (existence + images).
+        /// </summary>
+        public static void Clear()
+        {
+            ExistsByPath.Clear();
+            ImageByPath.Clear();
+            Common.LogDebug("[Flags] cache cleared");
         }
     }
 }

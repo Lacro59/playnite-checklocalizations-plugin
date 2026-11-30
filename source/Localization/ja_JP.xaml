@@ -15,6 +15,19 @@
 
     <!-- CheckLocalizationsSettingsView -->
 
+    <sys:String x:Key="LOCCheckLocalizationsFlagsTab">Flags</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsUserDefinedColumn">User-defined</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsCustomFlagColumn">Custom</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsChooseFlagImage">Choose flag image</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNamePrompt">Enter the language name (canonical key)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageDisplayNamePrompt">Enter the display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageAlpha2Prompt">Enter an Alpha-2 code (optional)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNameExists">A language with this name already exists.</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsConfirmRemoveLanguage">Remove this user-defined language and its custom flag?</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsFlagCopyFailed">Failed to copy the flag image into the plugin user data folder.</sys:String>
+
+
     <sys:String x:Key="LOCCheckLocalizationsStyleUI">UI スタイル</sys:String>
 
     <sys:String x:Key="LOCCheckLocalizationsIntegrationListLanguages">利用可能な言語の一覧を表示</sys:String>
@@ -22,7 +35,7 @@
     <sys:String x:Key="LOCCheckLocalizationsIntegrationFlags">利用可能な言語フラッグの一覧を表示</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplaySelectedFlags">タグ付けされた言語のフラッグのみを表示</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Show only known flags</sys:String>
-    
+
     <sys:String x:Key="LOCCheckLocalizationsProgressBar">ゲームの言語: 見つかりました {0} - 見つかりませんでした {1}</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsProgressBarTag">処理中です。しばらくお待ちください…</sys:String>
 
