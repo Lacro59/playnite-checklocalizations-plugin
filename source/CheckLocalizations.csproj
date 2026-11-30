@@ -685,6 +685,9 @@
     <None Include="Resources\flags\EG%403x.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="Resources\flags\EO%403x.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="Resources\flags\ER%403x.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -1126,6 +1129,9 @@
     <None Include="Resources\flags\SO%403x.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="Resources\flags\SP%403x.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="Resources\flags\SR%403x.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
@@ -1244,6 +1250,9 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="Resources\flags\XK%403x.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Include="Resources\flags\XX%403x.png">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Include="Resources\flags\YE%403x.png">
