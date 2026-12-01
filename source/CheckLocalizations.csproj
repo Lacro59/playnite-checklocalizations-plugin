@@ -126,6 +126,10 @@
     <Compile Include="CheckLocalizations.cs" />
     <Compile Include="CheckLocalizationsSettings.cs" />
     <Compile Include="Clients\SteamLocalizations.cs" />
+    <Compile Include="Clients\RetroAchievements\RaConsoleIdResolver.cs" />
+    <Compile Include="Clients\RetroAchievements\PlatformMapping\ConsoleMapping.cs" />
+    <Compile Include="Clients\RetroAchievements\Models\RaApiModels.cs" />
+    <Compile Include="Clients\RetroAchievements\RetroAchievementsLocalizations.cs" />
     <Compile Include="Controls\PluginButton.xaml.cs">
       <DependentUpon>PluginButton.xaml</DependentUpon>
     </Compile>
@@ -192,6 +196,7 @@
     <None Include="Data\lang.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <EmbeddedResource Include="Clients\RetroAchievements\PlatformMapping\console-mappings.json" />
     <None Include="extension.yaml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

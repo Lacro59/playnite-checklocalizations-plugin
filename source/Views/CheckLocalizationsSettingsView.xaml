@@ -24,6 +24,8 @@
                     <RowDefinition Height="10" />
                     <RowDefinition Height="auto" />
                     <RowDefinition Height="10" />
+                    <RowDefinition Height="auto" />
+                    <RowDefinition Height="10" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
@@ -45,7 +47,75 @@
                     <Label Content="{DynamicResource LOCCheckLocalizationAddedSimilarWhenManual}" />
                 </CheckBox>
 
-                <Grid Grid.Row="8">
+                <Expander Grid.Row="8" IsExpanded="False">
+                    <Expander.Header>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0"
+                                      Name="PART_EnableRetroAchievements"
+                                      IsChecked="{Binding Settings.EnableRetroAchievements}"
+                                      VerticalAlignment="Center">
+                                <Label Content="{DynamicResource LOCCheckLocalizationsEnableRetroAchievements}" />
+                            </CheckBox>
+                        </Grid>
+                    </Expander.Header>
+                    <Border IsEnabled="{Binding ElementName=PART_EnableRetroAchievements, Path=IsChecked}"
+                            Margin="5" Padding="10"
+                            BorderBrush="{DynamicResource PopupBorderBrush}"
+                            BorderThickness="{DynamicResource PopupBorderThickness}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="5" />
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="5" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="10" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="8" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Label Grid.Column="0" Grid.Row="0"
+                                   Content="{DynamicResource LOCCommonAccountName}"
+                                   VerticalAlignment="Center" />
+                            <TextBox Grid.Column="2" Grid.Row="0"
+                                     Text="{Binding Settings.RetroAchievementsUser}"
+                                     VerticalAlignment="Center" />
+                            <Label Grid.Column="4" Grid.Row="0"
+                                   Content="{DynamicResource LOCAPIKey}"
+                                   VerticalAlignment="Center" />
+                            <TextBox Grid.Column="6" Grid.Row="0"
+                                     Text="{Binding Settings.RetroAchievementsKey}"
+                                     VerticalAlignment="Center" />
+
+                            <TextBlock Grid.Column="0" Grid.Row="2" Grid.ColumnSpan="7"
+                                       Style="{DynamicResource BaseTextBlockStyle}"
+                                       Text="{DynamicResource LOCCheckLocalizationsRetroAchievementsApiKeyHelp}"
+                                       TextWrapping="Wrap" />
+
+                            <TextBlock Grid.Column="0" Grid.Row="4" Grid.ColumnSpan="7"
+                                       Style="{DynamicResource BaseTextBlockStyle}">
+                                <Hyperlink NavigateUri="https://retroachievements.org/settings?tab=applications"
+                                           Command="{x:Static pcmd:CommandsNavigation.NavigateUrl}"
+                                           CommandParameter="https://retroachievements.org/settings?tab=applications">
+                                    <Run Text="{DynamicResource LOCCheckLocalizationsRetroAchievementsControlPanelLink}" />
+                                </Hyperlink>
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+                </Expander>
+
+                <Grid Grid.Row="10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="10" />

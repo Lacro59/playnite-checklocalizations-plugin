@@ -47,6 +47,11 @@
     <sys:String x:Key="LOCCheckLocalizationUpdateWhenHasManual">Can update plugin data when there are manual entries</sys:String>
     <sys:String x:Key="LOCCheckLocalizationAddedSimilarWhenManual">Can have plugin data with the same language entered manually</sys:String>
 
+    <sys:String x:Key="LOCCheckLocalizationsEnableRetroAchievements">Enable RetroAchievements for emulated games</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsApiKeyHelp">Get your web API key from RetroAchievements settings (Applications).</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsControlPanelLink">Open RetroAchievements API key settings</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsNotificationsRetroAchievementsBadConfig">RetroAchievements is enabled but username or API key is missing.</sys:String>
+
     <!-- ClButtonAdvanced -->
 
     <sys:String x:Key="LOCCheckLocalizationsBtAdvancedSupportNative">Native language</sys:String>

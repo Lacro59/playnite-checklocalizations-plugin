@@ -94,6 +94,24 @@ namespace CheckLocalizations
         /// <summary>Gets or sets whether similar web languages are kept when manual languages exist.</summary>
         public bool AddedSimilarWhenManual { get; set; } = true;
 
+        /// <summary>Gets or sets whether the RetroAchievements localization provider is enabled.</summary>
+        public bool EnableRetroAchievements { get; set; } = false;
+
+        /// <summary>Gets or sets the RetroAchievements account username.</summary>
+        public string RetroAchievementsUser { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the RetroAchievements web API key (never log this value).</summary>
+        public string RetroAchievementsKey { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Returns whether RetroAchievements credentials are present (non-empty username and API key).
+        /// </summary>
+        /// <returns><c>true</c> when both username and key are set; otherwise <c>false</c>.</returns>
+        public bool IsRetroAchievementsConfigured()
+        {
+            return !RetroAchievementsUser.IsNullOrEmpty() && !RetroAchievementsKey.IsNullOrEmpty();
+        }
+
         #endregion
 
         /// <summary>
