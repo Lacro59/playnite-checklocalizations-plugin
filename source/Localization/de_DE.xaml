@@ -34,13 +34,13 @@
     <sys:String x:Key="LOCCheckLocalizationsIntegrationListLanguagesWithColNote">Zeige die Spalte &quot;Notizen&quot; an</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsIntegrationFlags">Zeige die Liste der verfügbaren Sprachflaggen an</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplaySelectedFlags">Nur Flaggen anzeigen, deren Sprache markiert ist</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Show only known flags</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Nur bekannte Markierungen anzeigen</sys:String>
 
     <sys:String x:Key="LOCCheckLocalizationsProgressBar">Spielsprachen: {0} gefunden - nicht gefunden {1}</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsProgressBarTag">In Arbeit, bitte warten...</sys:String>
 
     <sys:String x:Key="LOCCheckLocalizationAddTagDescription">Markiere mit ausgewählter Sprache</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationAddTagAudioDescription">Tag with selected language(s) (audio only)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationAddTagAudioDescription">Tag mit ausgewählter Sprache(n) markieren (nur Audio)</sys:String>
     <sys:String x:Key="LOCCheckLocalizationIsNative">Ist eine Muttersprache</sys:String>
 
     <!-- ClButtonAdvanced -->
@@ -54,4 +54,7 @@
     <sys:String x:Key="LOCCheckLocalizationsSub">Untertitel</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Anmerkungen</sys:String>
 
+    <sys:String x:Key="LOCCheckLocalizationAddedSimilarWhenManual">Can have plugin data with the same language entered manually</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsFlag">Flag</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationUpdateWhenHasManual">Can update plugin data when there are manual entries</sys:String>
 </ResourceDictionary>
