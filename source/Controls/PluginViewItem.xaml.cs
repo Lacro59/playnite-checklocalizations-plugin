@@ -5,69 +5,63 @@ using CommonPluginsShared.Controls;
 using CommonPluginsShared.Interfaces;
 using Playnite.SDK;
 using Playnite.SDK.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CheckLocalizations.Controls
 {
     /// <summary>
-    /// Logique d'interaction pour PluginViewItem.xaml
+    /// Theme control showing native language support status for the selected game.
     /// </summary>
     public partial class PluginViewItem : PluginUserControlExtend
     {
-        private LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
-        internal override IPluginDatabase pluginDatabase => PluginDatabase;
+        private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
+        protected override IPluginDatabase pluginDatabase => PluginDatabase;
 
         private PluginViewItemDataContext ControlDataContext = new PluginViewItemDataContext();
-        internal override IDataContext controlDataContext
+        protected override IDataContext controlDataContext
         {
             get => ControlDataContext;
-            set => ControlDataContext = (PluginViewItemDataContext)controlDataContext;
+            set => ControlDataContext = (PluginViewItemDataContext)value;
         }
-
 
         private readonly string IconOk = "\uea32";
         private readonly string IconKo = "\uea31";
         private readonly string IconNone = "\uea30";
 
-
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PluginViewItem"/> class.
+        /// </summary>
         public PluginViewItem()
         {
             InitializeComponent();
-            this.DataContext = ControlDataContext;
+            DataContext = ControlDataContext;
+            Loaded += OnLoaded;
+        }
 
-            Task.Run(() =>
+        /// <inheritdoc/>
+        protected override void AttachStaticEvents()
+        {
+            base.AttachStaticEvents();
+
+            AttachPluginEvents(PluginDatabase.PluginName, () =>
             {
-                // Wait extension database are loaded
-                System.Threading.SpinWait.SpinUntil(() => PluginDatabase.IsLoaded, -1);
-
-                this.Dispatcher.BeginInvoke((Action)delegate
-                {
-                    PluginDatabase.PluginSettings.PropertyChanged += PluginSettings_PropertyChanged;
-                    PluginDatabase.Database.ItemUpdated += Database_ItemUpdated;
-                    PluginDatabase.Database.ItemCollectionChanged += Database_ItemCollectionChanged;
-                    API.Instance.Database.Games.ItemUpdated += Games_ItemUpdated;
-
-                    // Apply settings
-                    PluginSettings_PropertyChanged(null, null);
-                });
+                PluginDatabase.PluginSettings.PropertyChanged += CreatePluginSettingsHandler();
+                PluginDatabase.DatabaseItemUpdated += CreateDatabaseItemUpdatedHandler<GameLocalizations>();
+                PluginDatabase.DatabaseItemCollectionChanged += CreateDatabaseCollectionChangedHandler<GameLocalizations>();
             });
         }
 
-
+        /// <inheritdoc/>
         public override void SetDefaultDataContext()
         {
-            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.Settings.EnableIntegrationViewItem;
+            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.EnableIntegrationViewItem;
             ControlDataContext.Text = string.Empty;
         }
 
-
-        public override void SetData(Game newContext, PluginDataBaseGameBase PluginGameData)
+        /// <inheritdoc/>
+        public override void SetData(Game newContext, PluginGameEntry pluginGameData)
         {
-            GameLocalizations gameLocalization = (GameLocalizations)PluginGameData;
+            GameLocalizations gameLocalization = (GameLocalizations)pluginGameData;
 
             ControlDataContext.Text = gameLocalization.Items.Count == 0
                 ? IconNone
@@ -75,13 +69,19 @@ namespace CheckLocalizations.Controls
         }
     }
 
-
+    /// <summary>
+    /// Data context for <see cref="PluginViewItem"/>.
+    /// </summary>
     public class PluginViewItemDataContext : ObservableObject, IDataContext
     {
         private bool _isActivated;
+
+        /// <inheritdoc/>
         public bool IsActivated { get => _isActivated; set => SetValue(ref _isActivated, value); }
 
-        public string _text = "\uea30";
+        private string _text = "\uea30";
+
+        /// <summary>Gets or sets the icon glyph text.</summary>
         public string Text { get => _text; set => SetValue(ref _text, value); }
     }
 }

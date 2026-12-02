@@ -5,14 +5,11 @@ using CommonPluginsShared;
 using CommonPluginsShared.Collections;
 using CommonPluginsShared.Controls;
 using CommonPluginsShared.Interfaces;
+using CommonPluginsShared.UI;
 using Playnite.SDK;
 using Playnite.SDK.Models;
-using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -20,20 +17,19 @@ using System.Windows.Media;
 namespace CheckLocalizations.Controls
 {
     /// <summary>
-    /// Logique d'interaction pour PluginButton.xaml
+    /// Theme button opening the localization view or an inline language context menu.
     /// </summary>
     public partial class PluginButton : PluginUserControlExtend
     {
-        private LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
-        internal override IPluginDatabase pluginDatabase => PluginDatabase;
+        private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
+        protected override IPluginDatabase pluginDatabase => PluginDatabase;
 
         private PluginButtonDataContext ControlDataContext = new PluginButtonDataContext();
-        internal override IDataContext controlDataContext
+        protected override IDataContext controlDataContext
         {
             get => ControlDataContext;
-            set => ControlDataContext = (PluginButtonDataContext)controlDataContext;
+            set => ControlDataContext = (PluginButtonDataContext)value;
         }
-
 
         private PluginListLanguages PART_ListViewLanguages;
 
@@ -42,42 +38,40 @@ namespace CheckLocalizations.Controls
         private readonly string IconKo = "\uea31";
         private readonly string IconNone = "\uea30";
 
-
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PluginButton"/> class.
+        /// </summary>
         public PluginButton()
         {
             InitializeComponent();
-            this.DataContext = ControlDataContext;
+            DataContext = ControlDataContext;
+            Loaded += OnLoaded;
+        }
 
-            Task.Run(() =>
+        /// <inheritdoc/>
+        protected override void AttachStaticEvents()
+        {
+            base.AttachStaticEvents();
+
+            AttachPluginEvents(PluginDatabase.PluginName, () =>
             {
-                // Wait extension database are loaded
-                System.Threading.SpinWait.SpinUntil(() => PluginDatabase.IsLoaded, -1);
-
-                this.Dispatcher.BeginInvoke((Action)delegate 
-                {
-                    PluginDatabase.PluginSettings.PropertyChanged += PluginSettings_PropertyChanged;
-                    PluginDatabase.Database.ItemUpdated += Database_ItemUpdated;
-                    PluginDatabase.Database.ItemCollectionChanged += Database_ItemCollectionChanged;
-                    API.Instance.Database.Games.ItemUpdated += Games_ItemUpdated;
-
-                    // Apply settings
-                    PluginSettings_PropertyChanged(null, null);
-                });
+                PluginDatabase.PluginSettings.PropertyChanged += CreatePluginSettingsHandler();
+                PluginDatabase.DatabaseItemUpdated += CreateDatabaseItemUpdatedHandler<GameLocalizations>();
+                PluginDatabase.DatabaseItemCollectionChanged += CreateDatabaseCollectionChangedHandler<GameLocalizations>();
             });
         }
 
-
+        /// <inheritdoc/>
         public override void SetDefaultDataContext()
         {
-            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.Settings.EnableIntegrationButton;
-            ControlDataContext.DisplayDetails = PluginDatabase.PluginSettings.Settings.EnableIntegrationButtonDetails;
-            ControlDataContext.ButtonContextMenu = PluginDatabase.PluginSettings.Settings.EnableIntegrationButtonContextMenu;
-
+            ControlDataContext.IsActivated = PluginDatabase.PluginSettings.EnableIntegrationButton;
+            ControlDataContext.DisplayDetails = PluginDatabase.PluginSettings.EnableIntegrationButtonDetails;
+            ControlDataContext.ButtonContextMenu = PluginDatabase.PluginSettings.EnableIntegrationButtonContextMenu;
             ControlDataContext.Text = string.Empty;
         }
 
-
-        public override void SetData(Game newContext, PluginDataBaseGameBase pluginGameData)
+        /// <inheritdoc/>
+        public override void SetData(Game newContext, PluginGameEntry pluginGameData)
         {
             GameLocalizations gameLocalization = (GameLocalizations)pluginGameData;
 
@@ -88,40 +82,40 @@ namespace CheckLocalizations.Controls
                 : IconDefault;
         }
 
-
-        #region OnPropertyChange
-        // When settings is updated
-        internal override void PluginSettings_PropertyChanged(object sender, PropertyChangedEventArgs e)
+        /// <inheritdoc/>
+        protected override void PluginSettings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (ControlDataContext == null)
             {
                 return;
             }
 
-            // ContextMenu or show Window
             PART_ContextMenu.Items.Clear();
             PART_ListViewLanguages = null;
-            
-            // Publish changes for the currently displayed game
-            GameContextChanged(null, GameContext);
+
+            base.PluginSettings_PropertyChanged(sender, e);
         }
-        #endregion
 
-
-        #region Events
         private void PART_PluginButton_Click(object sender, RoutedEventArgs e)
         {
-            if (!PluginDatabase.PluginSettings.Settings.EnableIntegrationButtonContextMenu)
+            if (!PluginDatabase.PluginSettings.EnableIntegrationButtonContextMenu)
             {
                 CheckLocalizationsView ViewExtension = new CheckLocalizationsView();
-                Window windowExtension = PlayniteUiHelper.CreateExtensionWindow(PluginDatabase.PluginName, ViewExtension);
+                WindowOptions windowOptions = new WindowOptions
+                {
+                    ShowMinimizeButton = false,
+                    ShowMaximizeButton = true,
+                    ShowCloseButton = true,
+                    WindowPersistenceKey = "CheckLocalizations.View"
+                };
+                Window windowExtension = PlayniteUiHelper.CreateExtensionWindow(PluginDatabase.PluginName, ViewExtension, windowOptions);
                 _ = windowExtension.ShowDialog();
             }
         }
 
         private void PART_ContextMenu_Loaded(object sender, RoutedEventArgs e)
         {
-            if (!PluginDatabase.PluginSettings.Settings.EnableIntegrationButtonContextMenu)
+            if (!PluginDatabase.PluginSettings.EnableIntegrationButtonContextMenu)
             {
                 PART_ContextMenu.Visibility = Visibility.Collapsed;
             }
@@ -134,9 +128,9 @@ namespace CheckLocalizations.Controls
                         WithColNotes = false,
                         IgnoreSettings = true,
                         Width = 600,
-                        Height = 150
+                        Height = 150,
+                        Margin = new Thickness(0, 5, 0, 5)
                     };
-                    PART_ListViewLanguages.Margin = new Thickness(0, 5, 0, 5);
                     _ = PART_ContextMenu.Items.Add(PART_ListViewLanguages);
                 }
 
@@ -147,7 +141,7 @@ namespace CheckLocalizations.Controls
                 }
             }
 
-            foreach (Border ui in UI.FindVisualChildren<Border>((ContextMenu)sender))
+            foreach (Border ui in UIHelper.FindVisualChildren<Border>((ContextMenu)sender))
             {
                 if (ui.Name == "HoverBorder")
                 {
@@ -155,22 +149,31 @@ namespace CheckLocalizations.Controls
                 }
             }
         }
-        #endregion
     }
 
-
+    /// <summary>
+    /// Data context for <see cref="PluginButton"/>.
+    /// </summary>
     public class PluginButtonDataContext : ObservableObject, IDataContext
     {
         private bool _isActivated;
+
+        /// <inheritdoc/>
         public bool IsActivated { get => _isActivated; set => SetValue(ref _isActivated, value); }
 
-        public bool _displayDetails;
+        private bool _displayDetails;
+
+        /// <summary>Gets or sets whether the button shows detail glyphs.</summary>
         public bool DisplayDetails { get => _displayDetails; set => SetValue(ref _displayDetails, value); }
 
-        public bool _buttonContextMenu;
+        private bool _buttonContextMenu;
+
+        /// <summary>Gets or sets whether the button uses a context menu.</summary>
         public bool ButtonContextMenu { get => _buttonContextMenu; set => SetValue(ref _buttonContextMenu, value); }
 
-        public string _text = "\uea2c";
+        private string _text = "\uea2c";
+
+        /// <summary>Gets or sets the icon glyph text.</summary>
         public string Text { get => _text; set => SetValue(ref _text, value); }
     }
 }

@@ -17,6 +17,18 @@
 
     <!-- CheckLocalizationsSettingsView -->
 
+    <sys:String x:Key="LOCCheckLocalizationsFlagsTab">Flags</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsUserDefinedColumn">User-defined</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsCustomFlagColumn">Custom</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsChooseFlagImage">Choose flag image</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNamePrompt">Enter the language name (canonical key)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageDisplayNamePrompt">Enter the display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageAlpha2Prompt">Enter an Alpha-2 code (optional)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNameExists">A language with this name already exists.</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsConfirmRemoveLanguage">Remove this user-defined language and its custom flag?</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsFlagCopyFailed">Failed to copy the flag image into the plugin user data folder.</sys:String>
+
     <sys:String x:Key="LOCCheckLocalizationsStyleUI">Estil de la interfície</sys:String>
 
     <sys:String x:Key="LOCCheckLocalizationsIntegrationListLanguages">Mostra la llista d'idiomes disponibles</sys:String>
@@ -24,7 +36,7 @@
     <sys:String x:Key="LOCCheckLocalizationsIntegrationFlags">Mostra la llista d'etiquetes d'idioma disponibles</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplaySelectedFlags">Mostra només etiquetes amb idioma definit</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Mostra només etiquetes conegudes</sys:String>
-    
+
     <sys:String x:Key="LOCCheckLocalizationsProgressBar">Idiomes del joc: trobats {0} - no trobats {1}</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsProgressBarTag">Processant, si us plau, espereu...</sys:String>
 
@@ -34,6 +46,11 @@
 
     <sys:String x:Key="LOCCheckLocalizationUpdateWhenHasManual">Can update plugin data when there are manual entries</sys:String>
     <sys:String x:Key="LOCCheckLocalizationAddedSimilarWhenManual">Can have plugin data with the same language entered manually</sys:String>
+
+    <sys:String x:Key="LOCCheckLocalizationsEnableRetroAchievements">Enable RetroAchievements for emulated games</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsApiKeyHelp">Get your web API key from RetroAchievements settings (Applications).</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsControlPanelLink">Open RetroAchievements API key settings</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsNotificationsRetroAchievementsBadConfig">RetroAchievements is enabled but username or API key is missing.</sys:String>
 
     <!-- ClButtonAdvanced -->
 
@@ -45,5 +62,11 @@
     <sys:String x:Key="LOCCheckLocalizationsAudio">Àudio</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSub">Subtítols</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Notes</sys:String>
+
+    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportHackable">Hackable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">No native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNotApplicable">Not applicable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Unknown</sys:String>
 
 </ResourceDictionary>

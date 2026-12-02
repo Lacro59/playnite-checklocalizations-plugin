@@ -1,11 +1,11 @@
-﻿<controls:PluginUserControlExtend
+<controls:PluginUserControlExtend
     xmlns:controls="clr-namespace:CommonPluginsShared.Controls"
     x:Class="CheckLocalizations.Controls.PluginListLanguages"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-    xmlns:local="clr-namespace:CheckLocalizations.Controls" 
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:CheckLocalizations.Controls"
     MinHeight="{Binding RelativeSource={RelativeSource AncestorType=ContentControl}, Path=MinHeight}"
     Height="{Binding ListLanguagesHeight}"
     MaxHeight="{Binding RelativeSource={RelativeSource AncestorType=ContentControl}, Path=MaxHeight}"
@@ -14,6 +14,18 @@
 
     <controls:PluginUserControlExtend.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <Style x:Key="SteamStatusGlyphStyle" TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}">
+            <Setter Property="FontSize" Value="{DynamicResource FontSizeLarger}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding UiStyleSteam}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </controls:PluginUserControlExtend.Resources>
 
     <Grid Name="PART_GridContener" Loaded="PART_GridContener_Loaded" SizeChanged="PART_GridContener_SizeChanged">
@@ -27,11 +39,13 @@
                         <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsFlag}" />
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Source="{Binding FlagIconPath, IsAsync=True}" />
+                                <Image HorizontalAlignment="Center" Width="34" Height="24" VerticalAlignment="Center"
+                                       Stretch="Uniform" StretchDirection="Both"
+                                       Source="{Binding FlagIconPath, IsAsync=True}" />
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    
+
                     <GridViewColumn DisplayMemberBinding="{Binding DisplayName}" Width="150" x:Name="PART_Name">
                         <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsLanguage}" />
                     </GridViewColumn>
@@ -44,37 +58,14 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
-                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24" 
+                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24"
+                                           ToolTip="{Binding UiStatusTooltip}"
                                            Visibility="{Binding UiStylePcGamingWiki, Converter={StaticResource BooleanToVisibilityConverter}}"
                                            Source="{Binding UiIcon, IsAsync=True}" />
-                                    <Label FontFamily="{DynamicResource CommonFont}" Content="" FontSize="24" HorizontalAlignment="Center">
-                                        <Label.Style>
-                                            <Style TargetType="Label" BasedOn="{StaticResource BaseStyle}">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="{x:Type Label}">
-                                                            <ContentPresenter RecognizesAccessKey="True"
-                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <MultiDataTrigger>
-                                                        <MultiDataTrigger.Conditions>
-                                                            <Condition Binding="{Binding UiStyleSteam}" Value="True" />
-                                                            <Condition Binding="{Binding IsOkUi}" Value="True" />
-                                                        </MultiDataTrigger.Conditions>
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </MultiDataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Label.Style>
-                                    </Label>
+                                    <TextBlock Style="{StaticResource SteamStatusGlyphStyle}"
+                                               FontFamily="{Binding UiSteamFontFamily}"
+                                               Text="{Binding UiSteamGlyph}"
+                                               ToolTip="{Binding UiStatusTooltip}" />
                                 </Grid>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
@@ -88,37 +79,14 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
-                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24" 
+                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24"
+                                           ToolTip="{Binding AudioStatusTooltip}"
                                            Visibility="{Binding UiStylePcGamingWiki, Converter={StaticResource BooleanToVisibilityConverter}}"
                                            Source="{Binding AudioIcon, IsAsync=True}" />
-                                    <Label FontFamily="{DynamicResource CommonFont}" Content="" FontSize="24" HorizontalAlignment="Center">
-                                        <Label.Style>
-                                            <Style TargetType="Label" BasedOn="{StaticResource BaseStyle}">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="{x:Type Label}">
-                                                            <ContentPresenter RecognizesAccessKey="True"
-                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <MultiDataTrigger>
-                                                        <MultiDataTrigger.Conditions>
-                                                            <Condition Binding="{Binding UiStyleSteam}" Value="True" />
-                                                            <Condition Binding="{Binding IsOkAudio}" Value="True" />
-                                                        </MultiDataTrigger.Conditions>
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </MultiDataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Label.Style>
-                                    </Label>
+                                    <TextBlock Style="{StaticResource SteamStatusGlyphStyle}"
+                                               FontFamily="{Binding AudioSteamFontFamily}"
+                                               Text="{Binding AudioSteamGlyph}"
+                                               ToolTip="{Binding AudioStatusTooltip}" />
                                 </Grid>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
@@ -132,45 +100,24 @@
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
-                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24" 
+                                    <Image HorizontalAlignment="Center" Height="24" VerticalAlignment="Center" Width="24"
+                                           ToolTip="{Binding SubStatusTooltip}"
                                            Visibility="{Binding UiStylePcGamingWiki, Converter={StaticResource BooleanToVisibilityConverter}}"
                                            Source="{Binding SubIcon, IsAsync=True}" />
-                                    <Label FontFamily="{DynamicResource CommonFont}" Content="" FontSize="24" HorizontalAlignment="Center">
-                                        <Label.Style>
-                                            <Style TargetType="Label" BasedOn="{StaticResource BaseStyle}">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                                <Setter Property="HorizontalContentAlignment" Value="Left" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                                <Setter Property="Template">
-                                                    <Setter.Value>
-                                                        <ControlTemplate TargetType="{x:Type Label}">
-                                                            <ContentPresenter RecognizesAccessKey="True"
-                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                                        </ControlTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                                <Style.Triggers>
-                                                    <MultiDataTrigger>
-                                                        <MultiDataTrigger.Conditions>
-                                                            <Condition Binding="{Binding UiStyleSteam}" Value="True" />
-                                                            <Condition Binding="{Binding IsOkSub}" Value="True" />
-                                                        </MultiDataTrigger.Conditions>
-                                                        <Setter Property="Visibility" Value="Visible" />
-                                                    </MultiDataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Label.Style>
-                                    </Label>
+                                    <TextBlock Style="{StaticResource SteamStatusGlyphStyle}"
+                                               FontFamily="{Binding SubSteamFontFamily}"
+                                               Text="{Binding SubSteamGlyph}"
+                                               ToolTip="{Binding SubStatusTooltip}" />
                                 </Grid>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
 
-
+                    <GridViewColumn Width="0" DisplayMemberBinding="{Binding IsManual}">
+                        <GridViewColumnHeader IsHitTestVisible="False" />
+                    </GridViewColumn>
                     <GridViewColumn Width="80" x:Name="PART_IsManual">
-                        <GridViewColumnHeader Content="{DynamicResource LOCGameManualTitle}" Tag="Sub" />
+                        <GridViewColumnHeader Content="{DynamicResource LOCGameManualTitle}" Tag="IsManual" />
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <CheckBox IsChecked="{Binding IsManual}" IsEnabled="False" HorizontalAlignment="Center" />
@@ -179,7 +126,15 @@
                     </GridViewColumn>
 
                     <GridViewColumn DisplayMemberBinding="{Binding Notes}" Width="100" x:Name="PART_ColNotes">
-                        <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsNotes}"></GridViewColumnHeader>
+                        <GridViewColumnHeader Content="{DynamicResource LOCCheckLocalizationsNotes}" />
+                        <GridViewColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Style="{DynamicResource BaseTextBlockStyle}"
+                                           Text="{Binding Notes}"
+                                           TextWrapping="Wrap"
+                                           ToolTip="{Binding Notes}" />
+                            </DataTemplate>
+                        </GridViewColumn.CellTemplate>
                     </GridViewColumn>
                 </GridView>
             </ListView.View>

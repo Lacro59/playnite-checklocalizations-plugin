@@ -17,6 +17,18 @@
 
     <!-- CheckLocalizationsSettingsView -->
 
+    <sys:String x:Key="LOCCheckLocalizationsFlagsTab">Drapeaux</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Nom affiché</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsUserDefinedColumn">Définie par l'utilisateur</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsCustomFlagColumn">Personnalisé</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsChooseFlagImage">Choisir une image de drapeau</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNamePrompt">Saisir le nom de la langue (clé canonique)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageDisplayNamePrompt">Saisir le nom affiché</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageAlpha2Prompt">Saisir un code Alpha-2 (optionnel)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNameExists">Une langue portant ce nom existe déjà.</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsConfirmRemoveLanguage">Supprimer cette langue définie par l'utilisateur et son drapeau personnalisé ?</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsFlagCopyFailed">Échec de la copie de l'image de drapeau dans le dossier de données utilisateur du plugin.</sys:String>
+
     <sys:String x:Key="LOCCheckLocalizationsStyleUI">Style de l'interface</sys:String>
 
     <sys:String x:Key="LOCCheckLocalizationsIntegrationListLanguages">Afficher la liste des langues disponibles</sys:String>
@@ -24,7 +36,7 @@
     <sys:String x:Key="LOCCheckLocalizationsIntegrationFlags">Afficher la liste des drapeaux de langue disponibles</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplaySelectedFlags">Afficher uniquement les drapeaux dont la langue est taguée</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsOnlyDisplayExistingFlags">Afficher uniquement les drapeaux connus</sys:String>
-    
+
     <sys:String x:Key="LOCCheckLocalizationsProgressBar">Langues du jeu: trouvé(s) {0} - non trouvé(s) {1}</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsProgressBarTag">Traitement en cours, veuillez patienter...</sys:String>
 
@@ -34,6 +46,11 @@
 
     <sys:String x:Key="LOCCheckLocalizationUpdateWhenHasManual">Can update plugin data when there are manual entries</sys:String>
     <sys:String x:Key="LOCCheckLocalizationAddedSimilarWhenManual">Can have plugin data with the same language entered manually</sys:String>
+
+    <sys:String x:Key="LOCCheckLocalizationsEnableRetroAchievements">Enable RetroAchievements for emulated games</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsApiKeyHelp">Get your web API key from RetroAchievements settings (Applications).</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsControlPanelLink">Open RetroAchievements API key settings</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsNotificationsRetroAchievementsBadConfig">RetroAchievements is enabled but username or API key is missing.</sys:String>
 
     <!-- ClButtonAdvanced -->
 
@@ -45,5 +62,11 @@
     <sys:String x:Key="LOCCheckLocalizationsAudio">Audio</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSub">Sous-titres</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Notes</sys:String>
+
+    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportHackable">Hackable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">No native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNotApplicable">Not applicable</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Unknown</sys:String>
 
 </ResourceDictionary>

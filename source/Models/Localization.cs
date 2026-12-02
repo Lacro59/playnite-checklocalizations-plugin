@@ -1,17 +1,19 @@
-﻿using CheckLocalizations.Services;
+using CheckLocalizations.Services;
 using CommonPluginsShared.Extensions;
 using Playnite.SDK;
 using Playnite.SDK.Data;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Drawing.Imaging;
 using System.IO;
-using System.Linq;
 using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace CheckLocalizations.Models
 {
+    /// <summary>Support level for UI, audio or subtitles.</summary>
     public enum SupportStatus
     {
         Native,
@@ -22,10 +24,27 @@ namespace CheckLocalizations.Models
     }
 
 
+    /// <summary>
+    /// One language row for a game (store / wiki / manual), with display and flag helpers for theme bindings.
+    /// </summary>
     public class Localization : ObservableObject
     {
         private static ILogger Logger => LogManager.GetLogger();
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
+
+        private static readonly ConcurrentDictionary<string, byte> MissingFlagWarnedLanguages =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
+        private static readonly ConcurrentDictionary<string, byte> MissingCustomFlagWarnedLanguages =
+            new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+
+        private static string _flagsDirectory;
+        private static string _fallbackFlagPath;
+        private static string _iconHackable;
+        private static string _iconNative;
+        private static string _iconNoNative;
+        private static string _iconNotApplicable;
+        private static string _iconUnknown;
 
         public string Language { get; set; }
         public SupportStatus Ui { get; set; }
@@ -41,110 +60,46 @@ namespace CheckLocalizations.Models
         [DontSerialize]
         public string SubIcon => GetImage(Sub);
 
+        /// <summary>
+        /// Gets whether this language maps to a resolvable flag (custom under user data, or shipped via Alpha2).
+        /// </summary>
         [DontSerialize]
-        public bool IsKnowFlag
-        {
-            get
-            {
-                switch (Language.ToLower())
-                {
-                    case "afrikaans":
-                    case "albanian":
-                    case "arabic":
-                    case "azerbaijani":
-                    case "basque":
-                    case "belarusian":
-                    case "brazilian portuguese":
-                    case "bulgarian":
-                    case "canadian french":
-                    case "catalan":
-                    case "chinese simplified":
-                    case "chinese traditional":
-                    case "croatian":
-                    case "czech":
-                    case "danish":
-                    case "dutch":
-                    case "english":
-                    case "estonian":
-                    case "finnish":
-                    case "filipino":
-                    case "french":
-                    case "galician":
-                    case "german":
-                    case "greek":
-                    case "hebrew":
-                    case "hindi":
-                    case "hungarian":
-                    case "icelandic":
-                    case "indonesian":
-                    case "italian":
-                    case "japanese":
-                    case "kannada":
-                    case "kazakh":
-                    case "korean":
-                    case "latin american spanish":
-                    case "latvian":
-                    case "lithuanian":
-                    case "macedonian":
-                    case "malay":
-                    case "polish":
-                    case "portuguese":
-                    case "portuguese - portugal":
-                    case "romanian":
-                    case "russian":
-                    case "serbian":
-                    case "simplified chinese":
-                    case "slovak":
-                    case "slovenian":
-                    case "spanish":
-                    case "spanish - latin america":
-                    case "swedish":
-                    case "thai":
-                    case "traditional chinese":
-                    case "turkish":
-                    case "ukrainian":
-                    case "vietnamese":
-                    case "welsh":
-                        return true;
-                    default:
-                        return false;
-                }
-            }
-        }
+        public bool IsKnowFlag => TryGetFlagFilePath(out _);
 
+        /// <summary>
+        /// Gets the absolute path of the flag image for <see cref="Language"/>, or the fallback <c>__.png</c>.
+        /// </summary>
         [DontSerialize]
         public string FlagIconPath
         {
             get
             {
-                string pathResourcesFlags = Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
-                string alpha2 = PluginDatabase.PluginSettings.Settings.GameLanguages.FirstOrDefault(x => x.Name.IsEqual(Language))?.Alpha2;
-                string finalPath = Path.Combine(pathResourcesFlags, $"{alpha2?.ToUpper()}@3x.png");
+                if (TryGetFlagFilePath(out string flagPath))
+                {
+                    return flagPath;
+                }
 
-                if (File.Exists(finalPath))
-                {
-                    return finalPath;
-                }
-                else
-                {
-                    Logger.Warn($"No flag find for {Language} - {alpha2}");
-                    return Path.Combine(pathResourcesFlags, $"__.png");
-                }
+                PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage missingLanguage);
+                string alpha2 = missingLanguage?.Alpha2;
+                WarnMissingFlagOnce(Language, alpha2);
+                return GetFallbackFlagPath();
             }
         }
 
         [DontSerialize]
-        public BitmapImage FlagIcon => BitmapExtensions.BitmapFromFile(FlagIconPath);
+        public BitmapImage FlagIcon => FlagAssetCache.GetBitmap(FlagIconPath);
 
         [DontSerialize]
         public string DisplayName
         {
             get
             {
-                var gameLanguage = CheckLocalizations.PluginDatabase.PluginSettings.Settings.GameLanguages
-                    .FirstOrDefault(x => x.Name.Equals(Language, StringComparison.OrdinalIgnoreCase));
+                if (PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage))
+                {
+                    return gameLanguage.DisplayName ?? Language;
+                }
 
-                return gameLanguage?.DisplayName ?? Language;
+                return Language;
             }
         }
 
@@ -156,31 +111,244 @@ namespace CheckLocalizations.Models
         [DontSerialize]
         public bool IsOkSub => Sub == SupportStatus.Native || Sub == SupportStatus.Hackable;
 
-        private string GetImage(SupportStatus supportStatus)
+        /// <summary>Gets the Steam-style glyph for <see cref="Ui"/>.</summary>
+        [DontSerialize]
+        public string UiSteamGlyph => GetSteamGlyph(Ui);
+
+        /// <summary>Gets the Steam-style glyph for <see cref="Audio"/>.</summary>
+        [DontSerialize]
+        public string AudioSteamGlyph => GetSteamGlyph(Audio);
+
+        /// <summary>Gets the Steam-style glyph for <see cref="Sub"/>.</summary>
+        [DontSerialize]
+        public string SubSteamGlyph => GetSteamGlyph(Sub);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Ui"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily UiSteamFontFamily => GetSteamFontFamily(Ui);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Audio"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily AudioSteamFontFamily => GetSteamFontFamily(Audio);
+
+        /// <summary>Gets the font family for the Steam-style <see cref="Sub"/> glyph.</summary>
+        [DontSerialize]
+        public FontFamily SubSteamFontFamily => GetSteamFontFamily(Sub);
+
+        /// <summary>Gets the localized tooltip for <see cref="Ui"/>.</summary>
+        [DontSerialize]
+        public string UiStatusTooltip => GetStatusTooltip(Ui);
+
+        /// <summary>Gets the localized tooltip for <see cref="Audio"/>.</summary>
+        [DontSerialize]
+        public string AudioStatusTooltip => GetStatusTooltip(Audio);
+
+        /// <summary>Gets the localized tooltip for <see cref="Sub"/>.</summary>
+        [DontSerialize]
+        public string SubStatusTooltip => GetStatusTooltip(Sub);
+
+        private static string GetFlagsDirectory()
         {
-            string pluginFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+            if (_flagsDirectory == null)
+            {
+                _flagsDirectory = Path.Combine(PluginDatabase.Paths.PluginPath, "Resources", "Flags");
+            }
+
+            return _flagsDirectory;
+        }
+
+        private static string GetFallbackFlagPath()
+        {
+            if (_fallbackFlagPath == null)
+            {
+                _fallbackFlagPath = Path.Combine(GetFlagsDirectory(), "__.png");
+            }
+
+            return _fallbackFlagPath;
+        }
+
+        private static void WarnMissingFlagOnce(string language, string alpha2)
+        {
+            if (language.IsNullOrEmpty())
+            {
+                return;
+            }
+
+            if (!MissingFlagWarnedLanguages.TryAdd(language, 0))
+            {
+                return;
+            }
+
+            Logger.Warn($"[Flags] no flag language=\"{language}\" alpha2=\"{alpha2}\"");
+        }
+
+        private static void WarnCustomFlagMissingOnce(string language, string customFlagFileName)
+        {
+            if (language.IsNullOrEmpty())
+            {
+                return;
+            }
+
+            if (!MissingCustomFlagWarnedLanguages.TryAdd(language, 0))
+            {
+                return;
+            }
+
+            Logger.Warn($"[Flags] custom flag missing language=\"{language}\" file=\"{customFlagFileName}\"");
+        }
+
+        /// <summary>
+        /// Resolves a flag file: user custom under <c>PluginUserDataPath/Flags</c> first, then shipped Alpha2 asset.
+        /// </summary>
+        /// <param name="flagPath">Absolute path when found.</param>
+        /// <returns><c>true</c> when a concrete flag file exists.</returns>
+        private bool TryGetFlagFilePath(out string flagPath)
+        {
+            flagPath = null;
+            if (Language.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            if (!PluginDatabase.PluginSettings.TryGetGameLanguage(Language, out GameLanguage gameLanguage))
+            {
+                return false;
+            }
+
+            if (gameLanguage.HasCustomFlag)
+            {
+                string customPath = CustomFlagStore.TryResolveAbsolutePath(
+                    PluginDatabase.Paths.PluginUserDataPath,
+                    gameLanguage.CustomFlagFileName);
+                if (!customPath.IsNullOrEmpty() && FlagAssetCache.FileExists(customPath))
+                {
+                    flagPath = customPath;
+                    return true;
+                }
+
+                WarnCustomFlagMissingOnce(Language, gameLanguage.CustomFlagFileName);
+            }
+
+            if (gameLanguage.Alpha2.IsNullOrEmpty())
+            {
+                return false;
+            }
+
+            string candidate = Path.Combine(GetFlagsDirectory(), $"{gameLanguage.Alpha2.ToUpperInvariant()}@3x.png");
+            if (!FlagAssetCache.FileExists(candidate))
+            {
+                return false;
+            }
+
+            flagPath = candidate;
+            return true;
+        }
+
+        private static void EnsureStatusIconPaths()
+        {
+            if (_iconNative != null)
+            {
+                return;
+            }
+
+            string pluginFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
+            string resources = Path.Combine(pluginFolder, "Resources");
+            _iconHackable = Path.Combine(resources, "hackable.png");
+            _iconNative = Path.Combine(resources, "native.png");
+            _iconNoNative = Path.Combine(resources, "nonative.png");
+            _iconNotApplicable = Path.Combine(resources, "notapplicable.png");
+            _iconUnknown = Path.Combine(resources, "unknown.png");
+        }
+
+        private static string GetImage(SupportStatus supportStatus)
+        {
+            EnsureStatusIconPaths();
 
             switch (supportStatus)
             {
                 case SupportStatus.Hackable:
-                    return $"{pluginFolder}\\Resources\\hackable.png";
+                    return _iconHackable;
                 case SupportStatus.Native:
-                    return $"{pluginFolder}\\Resources\\native.png";
+                    return _iconNative;
                 case SupportStatus.NoNative:
-                    return $"{pluginFolder}\\Resources\\nonative.png";
+                    return _iconNoNative;
                 case SupportStatus.NotApplicable:
-                    return $"{pluginFolder}\\Resources\\notapplicable.png";
+                    return _iconNotApplicable;
                 case SupportStatus.Unknown:
-                    return $"{pluginFolder}\\Resources\\unknown.png";
+                    return _iconUnknown;
                 default:
                     return string.Empty;
             }
         }
 
+        /// <summary>
+        /// Steam-style glyph: CommonFont for native/hackable (plugin PUA), FontIcoFont Media codepoints otherwise.
+        /// </summary>
+        private static string GetSteamGlyph(SupportStatus supportStatus)
+        {
+            switch (supportStatus)
+            {
+                case SupportStatus.Native:
+                    return "\uE93D";
+                case SupportStatus.Hackable:
+                    return "\uEA36";
+                case SupportStatus.NoNative:
+                    return "\uEF00";
+                case SupportStatus.NotApplicable:
+                    return "\uEF22";
+                case SupportStatus.Unknown:
+                default:
+                    return "\uEF4E";
+            }
+        }
+
+        private static FontFamily GetSteamFontFamily(SupportStatus supportStatus)
+        {
+            string resourceKey = supportStatus == SupportStatus.Native || supportStatus == SupportStatus.Hackable
+                ? "CommonFont"
+                : "FontIcoFont";
+
+            if (Application.Current != null && Application.Current.Resources.Contains(resourceKey))
+            {
+                FontFamily family = Application.Current.Resources[resourceKey] as FontFamily;
+                if (family != null)
+                {
+                    return family;
+                }
+            }
+
+            return new FontFamily("Segoe UI Symbol");
+        }
+
+        private static string GetStatusTooltip(SupportStatus supportStatus)
+        {
+            string key;
+            switch (supportStatus)
+            {
+                case SupportStatus.Native:
+                    key = "LOCCheckLocalizationsSupportNative";
+                    break;
+                case SupportStatus.Hackable:
+                    key = "LOCCheckLocalizationsSupportHackable";
+                    break;
+                case SupportStatus.NoNative:
+                    key = "LOCCheckLocalizationsSupportNoNative";
+                    break;
+                case SupportStatus.NotApplicable:
+                    key = "LOCCheckLocalizationsSupportNotApplicable";
+                    break;
+                case SupportStatus.Unknown:
+                default:
+                    key = "LOCCheckLocalizationsSupportUnknown";
+                    break;
+            }
+
+            return ResourceProvider.GetString(key);
+        }
 
         [DontSerialize]
-        public bool UiStylePcGamingWiki => CheckLocalizations.PluginDatabase.PluginSettings.Settings.UiStylePcGamingWiki;
+        public bool UiStylePcGamingWiki => CheckLocalizations.PluginDatabase.PluginSettings.UiStylePcGamingWiki;
         [DontSerialize]
-        public bool UiStyleSteam => CheckLocalizations.PluginDatabase.PluginSettings.Settings.UiStyleSteam;
+        public bool UiStyleSteam => CheckLocalizations.PluginDatabase.PluginSettings.UiStyleSteam;
     }
 }

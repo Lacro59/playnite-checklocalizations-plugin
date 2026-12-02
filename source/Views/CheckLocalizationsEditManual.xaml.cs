@@ -1,7 +1,7 @@
-﻿using CheckLocalizations.Models;
+using CheckLocalizations.Models;
 using CheckLocalizations.Services;
+using CommonPluginsShared;
 using CommonPluginsShared.Extensions;
-using Playnite.SDK;
 using Playnite.SDK.Models;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,26 +12,26 @@ using Localization = CheckLocalizations.Models.Localization;
 namespace CheckLocalizations.Views
 {
     /// <summary>
-    /// Logique d'interaction pour CheckLocalizationsEditManual.xaml
+    /// Manual localization edit dialog: edits a clone and publishes only on save.
     /// </summary>
     public partial class CheckLocalizationsEditManual : UserControl
     {
-        private static ILogger Logger => LogManager.GetLogger();
-
         private static LocalizationsDatabase PluginDatabase => CheckLocalizations.PluginDatabase;
 
         private List<GameLanguage> GameLanguageAvailable { get; set; } = new List<GameLanguage>();
         private GameLocalizations GameLocalizations { get; set; }
 
-        private Game GameContext { get; set; }
 
-
+        /// <summary>
+        /// Initializes the dialog for <paramref name="game"/> using a cache-only clone (no web call).
+        /// </summary>
+        /// <param name="game">Playnite game to edit.</param>
         public CheckLocalizationsEditManual(Game game)
         {
             InitializeComponent();
 
-            GameLocalizations = PluginDatabase.Get(game);
-            GameContext = PluginDatabase.GameContext;
+            GameLocalizations = PluginDatabase.GetClone(game) ?? PluginDatabase.GetDefault(game);
+            Common.LogDebug($"[EditManual] open cacheOnly game=\"{game?.Name}\" id={game?.Id} manualCount={GameLocalizations.Items.Count(x => x.IsManual)}");
 
             ListViewLanguages.ItemsSource = GameLocalizations.Items.Where(x => x.IsManual).ToList();
 
@@ -42,23 +42,41 @@ namespace CheckLocalizations.Views
         private void RefreshAvailable()
         {
             GameLanguageAvailable = new List<GameLanguage>();
-            foreach (GameLanguage gameLanguage in PluginDatabase.PluginSettings.Settings.GameLanguages)
+            int userDefinedAvailable = 0;
+            foreach (GameLanguage gameLanguage in PluginDatabase.PluginSettings.GameLanguages)
             {
-                if (GameLanguageAvailable.FirstOrDefault(x => x.Name.IsEqual(gameLanguage.Name)) == null)
+                if (gameLanguage?.Name == null)
                 {
-                    if (!GameLocalizations.Items.Where(x => x.IsManual).Any(s => s.DisplayName.IsEqual(gameLanguage.DisplayName)))
-                    {
-                        GameLanguageAvailable.Add(gameLanguage);
-                    }
+                    continue;
+                }
+
+                if (GameLanguageAvailable.Any(x => x.Name.IsEqual(gameLanguage.Name)))
+                {
+                    continue;
+                }
+
+                // Exclude languages already present as manual rows (match canonical Name, including user-defined).
+                if (GameLocalizations.Items.Any(s => s.IsManual && s.Language.IsEqual(gameLanguage.Name)))
+                {
+                    continue;
+                }
+
+                GameLanguageAvailable.Add(gameLanguage);
+                if (gameLanguage.IsUserDefined)
+                {
+                    userDefinedAvailable++;
                 }
             }
 
-
-            GameLanguageAvailable.Sort((x, y) => x.DisplayName.CompareTo(y.DisplayName));
+            GameLanguageAvailable.Sort((x, y) => string.Compare(
+                x.DisplayName ?? x.Name,
+                y.DisplayName ?? y.Name,
+                System.StringComparison.CurrentCultureIgnoreCase));
 
             PART_LocalizationSelection.ItemsSource = null;
             PART_LocalizationSelection.ItemsSource = GameLanguageAvailable;
             PART_LocalizationSelection.SelectedIndex = -1;
+            Common.LogDebug($"[EditManual] available={GameLanguageAvailable.Count} userDefinedAvailable={userDefinedAvailable}");
         }
 
 
@@ -80,7 +98,7 @@ namespace CheckLocalizations.Views
             };
 
             GameLocalizations.Items.Add(localization);
-            GameLocalizations.Items.Sort((x, y) => x.Language.CompareTo(y.Language));
+            GameLocalizations.SortItemsByDisplayName();
 
             ListViewLanguages.ItemsSource = null;
             ListViewLanguages.ItemsSource = GameLocalizations.Items.Where(x => x.IsManual).ToList();
@@ -101,6 +119,7 @@ namespace CheckLocalizations.Views
 
         private void BtSave_Click(object sender, RoutedEventArgs e)
         {
+            Common.LogDebug($"[EditManual] save id={GameLocalizations.Id} manualCount={GameLocalizations.Items.Count(x => x.IsManual)}");
             PluginDatabase.AddOrUpdate(GameLocalizations);
             ((Window)Parent).Close();
         }

@@ -88,3 +88,17 @@ Packages:
       - 'Added: Added manual data update options'
       - 'Added: More languages'
       - 'Updated: UI'
+  - Version: 3.3
+    RequiredApiVersion: 6.14.0
+    ReleaseDate: 2026-12-02
+    PackageUrl: https://github.com/Lacro59/playnite-checklocalizations-plugin/releases/download/v3.3/playnite-checklocalizations-plugin_3_3.pext
+    Changelog:
+      - 'Added: Custom language flags in user data'
+      - 'Added: Esperanto, Latin, and Tagalog languages'
+      - 'Added: RetroAchievements localizations for emulated games'
+      - 'Updated: Merge PCGamingWiki and Steam localizations by language'
+      - 'Fixed: Settings language list layout'
+      - 'Fixed: Flag stretch, mapping, and theme height slots'
+      - 'Fixed: List visibility, Manual sort, and PCGW/Steam fetch robustness'
+      - 'Optimized: Language lookup and flag asset caching'
+      - 'Updated: Localizations'
