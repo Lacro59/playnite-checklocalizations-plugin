@@ -18,7 +18,7 @@
     <!-- CheckLocalizationsSettingsView -->
 
     <sys:String x:Key="LOCCheckLocalizationsFlagsTab">Flags</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Отображаемое имя</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsUserDefinedColumn">User-defined</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsCustomFlagColumn">Custom</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsChooseFlagImage">Choose flag image</sys:String>
@@ -63,10 +63,10 @@
     <sys:String x:Key="LOCCheckLocalizationsSub">Подзаголовок</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Примечания</sys:String>
 
-    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Нативная поддержка</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSupportHackable">Hackable</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">No native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">Нет нативной поддержки</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSupportNotApplicable">Not applicable</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Unknown</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Неизвестно</sys:String>
 
 </ResourceDictionary>
