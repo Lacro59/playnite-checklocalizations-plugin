@@ -18,14 +18,14 @@
     <!-- CheckLocalizationsSettingsView -->
 
     <sys:String x:Key="LOCCheckLocalizationsFlagsTab">Flags</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Display name</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsDisplayName">Отображаемое имя</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsUserDefinedColumn">User-defined</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsCustomFlagColumn">Custom</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsChooseFlagImage">Choose flag image</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsLanguageNamePrompt">Enter the language name (canonical key)</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsLanguageDisplayNamePrompt">Enter the display name</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsLanguageAlpha2Prompt">Enter an Alpha-2 code (optional)</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsLanguageNameExists">A language with this name already exists.</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNamePrompt">Введите название языка (канонический ключ)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageDisplayNamePrompt">Введите отображаемое имя</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageAlpha2Prompt">Введите код Alpha-2 (опционально)</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsLanguageNameExists">Язык с таким именем уже существует.</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsConfirmRemoveLanguage">Remove this user-defined language and its custom flag?</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsFlagCopyFailed">Failed to copy the flag image into the plugin user data folder.</sys:String>
 
@@ -49,7 +49,7 @@
 
     <sys:String x:Key="LOCCheckLocalizationsEnableRetroAchievements">Enable RetroAchievements for emulated games</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsApiKeyHelp">Get your web API key from RetroAchievements settings (Applications).</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsControlPanelLink">Open RetroAchievements API key settings</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsRetroAchievementsControlPanelLink">Открыть настройки API-ключа RetroAchievements</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotificationsRetroAchievementsBadConfig">RetroAchievements is enabled but username or API key is missing.</sys:String>
 
     <!-- ClButtonAdvanced -->
@@ -63,10 +63,10 @@
     <sys:String x:Key="LOCCheckLocalizationsSub">Подзаголовок</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsNotes">Примечания</sys:String>
 
-    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNative">Нативная поддержка</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSupportHackable">Hackable</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">No native support</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportNoNative">Нет нативной поддержки</sys:String>
     <sys:String x:Key="LOCCheckLocalizationsSupportNotApplicable">Not applicable</sys:String>
-    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Unknown</sys:String>
+    <sys:String x:Key="LOCCheckLocalizationsSupportUnknown">Неизвестно</sys:String>
 
 </ResourceDictionary>
